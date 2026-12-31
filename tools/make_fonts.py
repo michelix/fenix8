@@ -119,7 +119,7 @@ def sleep_frame(minute):
 
 
 def previews():
-    """Same numbers as RundView.mc, so this shows the real fonts and layout."""
+    """Same numbers as KlarView.mc, so this shows the real fonts and layout."""
     img = Image.new("RGB", (416, 416))
     text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
     text(img, 208, 159, "time", "#ffffff", "10:08")

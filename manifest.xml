@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="f5359bda-5ee1-4055-a07b-185b74dde8d6" type="watchface" name="@Strings.AppName" entry="RundApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0" version="0.1.0">
+    <iq:application id="8df829c7-d6bb-4586-a2c5-0a90251a383f" type="watchface" name="@Strings.AppName" entry="KlarApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="5.0.0" version="0.1.0">
         <iq:products>
             <iq:product id="fenix843mm"/>
         </iq:products>

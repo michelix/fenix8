@@ -5,8 +5,12 @@ Schlichtes Zifferblatt für die Garmin fēnix 8 43 mm (AMOLED, 416 × 416).
 ![Vorschau](docs/preview.png) ![Always-on](docs/preview-always-on.png)
 
 Es zeigt Uhrzeit, Datum und drei runde Anzeigen (Akku, Schritte, Puls). Datumsfarbe
-und Anzeigen lassen sich in Garmin Connect ändern; jede Anzeige lässt sich
-ausschalten oder auf Etagen umstellen.
+und Anzeigen lassen sich in Garmin Connect ändern. Dort lässt sich jede Anzeige auch
+ausschalten.
+
+Direkt auf der Uhr: Finger länger auf eine Anzeige halten, dann wechselt sie zum
+nächsten Wert. Reihenfolge: Akku, Schritte, Puls, Body Battery, Etagen. Die Auswahl
+bleibt gespeichert.
 
 ## Bauen
 

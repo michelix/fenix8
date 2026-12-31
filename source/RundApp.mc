@@ -12,7 +12,7 @@ class RundApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new RundView();
         _view = view;
-        return [view];
+        return [view, new RundDelegate(view)];
     }
 
     // Called when the user changes a setting in Garmin Connect.

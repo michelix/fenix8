@@ -2,15 +2,15 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-class KlarApp extends Application.AppBase {
-    private var _view as KlarView?;
+class RundApp extends Application.AppBase {
+    private var _view as RundView?;
 
     function initialize() {
         AppBase.initialize();
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        var view = new KlarView();
+        var view = new RundView();
         _view = view;
         return [view];
     }

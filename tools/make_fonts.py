@@ -2,9 +2,10 @@
 
 Usage: python3 tools/make_fonts.py <folder with the ttf files>
 Needs Pillow and NumPy, and nunito, barlow-condensed and bitter as
-<family>-300/600/700.ttf. All three are licensed under the SIL Open Font License.
+<family>-300/600/700.ttf and <family>-ext-700.ttf. All three are licensed under the SIL Open Font License.
 """
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -17,11 +18,15 @@ ROOT = Path(__file__).resolve().parent.parent
 SIZES = {
     416: ("resources", 60),  # fēnix 8 43 mm
     390: ("resources-round-390x390", 54),  # Venu 4 41 mm
-    454: ("resources-round-454x454", 65),  # Venu 4 45 mm
+    454: ("resources-round-454x454", 65),  # fēnix 8 47 mm
+    466: ("resources-round-466x466", 65),  # fēnix 9 Pro 51 mm
 }
 SIZE = 416
 DIGITS = "0123456789"
-LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
+# Every letter used for days and months in any language
+LETTERS = "".join(sorted(set("".join(
+    "".join(re.findall(r'id="(?:Days|Months)">([^<]*)<', p.read_text(encoding="utf-8")))
+    for p in ROOT.glob("resources*/strings/strings.xml"))) - {","}))
 # Style -> font family and sizes for time, always-on time, date and values
 STYLES = {
     "round": ("nunito", 137, 110, 28, 27),
@@ -72,10 +77,14 @@ def write_font(name, glyphs, line_height):
 def text_font(name, family, weight, size, chars):
     size = px(size)
     font = ImageFont.truetype(str(TTF / f"{family}-{weight}.ttf"), size)
+    # Letters beyond Western European ones are in a second file (weight 700 only)
+    extra = ImageFont.truetype(str(TTF / f"{family}-ext-700.ttf"), size) if weight == 700 else font
+    base = font
     top, bottom = font.getbbox("0", anchor="ls")[1::2]
     pad = math.ceil(size * 0.25)  # room for descenders; keeps digits centred in the line
     glyphs = {}
     for ch in chars:
+        font = base if ord(ch) < 0x100 else extra
         l, t, r, b = font.getbbox(ch, anchor="ls")
         img = Image.new("L", (max(1, r - l), max(1, b - t)))
         ImageDraw.Draw(img).text((-l, -t), ch, font=font, fill=255, anchor="ls")
@@ -190,9 +199,9 @@ def previews():
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
-def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B"), date="#ff9f43", color="#ffffff"):
+def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B"), date="#ff9f43", color="#ffffff", day="Do 31. Dez"):
     img = Image.new("RGB", (SIZE, SIZE))
-    text(img, 208, 78, "date", date, "Do 31. Dez")
+    text(img, 208, 78, "date", date, day)
     text(img, 208, 159, "time", color, "10:08")
     for x, y, v, p, c, t, i in (
         (96, 275, *left),
@@ -235,6 +244,6 @@ for SIZE in SIZES:
         text_font("time", family, 600, time, DIGITS + ":")
         text_font("sleep", family, 300, sleep, DIGITS + ":")
         text_font("date", family, 700, date, DIGITS + ". " + LETTERS)
-        text_font("value", family, 700, value, DIGITS + ",k-°")
+        text_font("value", family, 700, value, DIGITS + ".,k-°")
         previews()
         check_burn_in()

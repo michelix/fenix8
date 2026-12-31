@@ -1,0 +1,21 @@
+<strings>
+    <string id="AppName">Triorbit</string>
+    <string id="Days">dim,lun,mar,mer,jeu,ven,sam</string>
+    <string id="Months">janv,févr,mars,avr,mai,juin,juil,août,sept,oct,nov,déc</string>
+    <string id="DateFormat">$1$ $2$ $3$</string>
+    <string id="DateFormatFahrenheit">$1$ $2$ $3$</string>
+    <string id="Decimal">,</string>
+    <string id="Orange">Orange</string>
+    <string id="White">Blanc</string>
+    <string id="Grey">Gris</string>
+    <string id="Yellow">Jaune</string>
+    <string id="Red">Rouge</string>
+    <string id="Pink">Rose</string>
+    <string id="Violet">Violet</string>
+    <string id="Blue">Bleu</string>
+    <string id="Turquoise">Turquoise</string>
+    <string id="Green">Vert</string>
+    <string id="StyleRound">Ronde</string>
+    <string id="StyleNarrow">Étroite</string>
+    <string id="StyleSerif">Serif</string>
+</strings>

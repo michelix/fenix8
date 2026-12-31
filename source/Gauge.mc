@@ -19,6 +19,7 @@ class Gauge extends WatchUi.Drawable {
     private var _fontIcon as FontType;
     private var _type as Complications.Type;
     private var _textColor as Number = 0xFFFFFF;
+    private var _decimal as String;
 
     // centerX and centerY are pixels on the real display.
     function initialize(centerX as Number, centerY as Number, scale as Float, type as Complications.Type, fontValue as FontType, fontIcon as FontType) {
@@ -33,6 +34,7 @@ class Gauge extends WatchUi.Drawable {
         _type = type;
         _fontValue = fontValue;
         _fontIcon = fontIcon;
+        _decimal = WatchUi.loadResource(Rez.Strings.Decimal) as String;
     }
 
     function getType() as Complications.Type {
@@ -146,7 +148,7 @@ class Gauge extends WatchUi.Drawable {
             return asText(steps);
         }
         if (steps < 10000) {
-            return (steps / 1000) + "," + (steps % 1000 / 100) + "k";
+            return (steps / 1000) + _decimal + (steps % 1000 / 100) + "k";
         }
         return (steps / 1000) + "k";
     }

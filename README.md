@@ -1,11 +1,21 @@
-# Rund
+# Triorbit
 
-Schlichtes Zifferblatt für die Garmin fēnix 8 43 mm (416 × 416) sowie die Venu 4
-mit 41 mm (390 × 390) und 45 mm (454 × 454).
+Schlichtes Zifferblatt für runde Garmin-Uhren mit AMOLED-Display: Uhrzeit, Datum und
+drei runde Anzeigen.
 
 ![Vorschau](docs/preview.png) ![Always-on](docs/preview-always-on.png)
 
-Es zeigt Uhrzeit, Datum und drei runde Anzeigen.
+## Uhren und Sprachen
+
+Unterstützt werden 23 Modelle mit 390, 416, 454 und 466 Pixeln, die Garmins
+Zifferblatt-Editor haben: fēnix 8, 8 Pro, 9, 9 Pro und E, Venu 4, vívoactive 6,
+Forerunner 70, 170, 570 und 970, MARQ (Gen 3), D2 Mach 2 und Approach S72. Die genaue
+Liste steht in `manifest.xml`. Solar-Modelle (wenige Farben, kleinere Auflösung) und
+die eckige Venu X1 fehlen, weil das Layout dort nicht passt.
+
+Datum, Dezimalzeichen und Optionen gibt es auf Englisch, Deutsch, Französisch, Spanisch,
+Italienisch, Niederländisch, Portugiesisch, Polnisch, Schwedisch, Dänisch und Norwegisch
+(`resources*/strings`). Jede andere Sprache zeigt Englisch.
 
 ## Bereiche öffnen
 
@@ -15,7 +25,7 @@ aufgeht, entscheidet die Uhr.
 
 ## Anpassen
 
-Mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch Face“ wählen, „Rund“
+Mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch Face“ wählen, „Triorbit“
 auswählen und auf den Stift (Bearbeiten) gehen. Alle Optionen stehen in
 `resources/configs/watchface.xml`.
 
@@ -31,19 +41,21 @@ Der Editor kennt nur diese zwei Farben, deshalb teilen sich Uhrzeit und Werte ei
 
 ## Bauen
 
-Benötigt das Connect IQ SDK (gebaut mit 9.3.1), die Gerätedateien `fenix843mm`,
-`venu441mm` und `venu445mm` aus dem SDK Manager und einen eigenen Entwicklerschlüssel.
+Benötigt das Connect IQ SDK (gebaut mit 9.3.1), die Gerätedateien aus dem SDK Manager
+und einen eigenen Entwicklerschlüssel.
 
-    monkeyc -d fenix843mm -f monkey.jungle -o bin/rund.prg -y <schlüssel>.der -w -l 3
-    monkeyc -e -r -f monkey.jungle -o bin/rund.iq -y <schlüssel>.der
+    monkeyc -d fenix843mm -f monkey.jungle -o bin/triorbit.prg -y <schlüssel>.der -w -l 3
+    monkeyc -e -r -f monkey.jungle -o bin/triorbit.iq -y <schlüssel>.der
 
-Eine Beta-App sieht nur das Konto, das sie hochgeladen hat. Für ein zweites
-Garmin-Konto gibt es deshalb dieselbe App mit eigener App-ID:
+Jede Fassung hat eine eigene App-ID:
 
-    monkeyc -e -r -f second-account.jungle -o bin/rund-zweites-konto.iq -y <schlüssel>.der
+| Datei | Zweck |
+| --- | --- |
+| `store.jungle` | öffentliche Version im Connect IQ Store |
+| `monkey.jungle` | private Beta zum Testen |
+| `second-account.jungle` | private Beta für ein zweites Garmin-Konto |
 
-Änderungen an `manifest.xml` (außer der ID) gehören auch in
-`manifest-second-account.xml`.
+Änderungen an `manifest.xml` (außer der ID) gehören auch in die beiden anderen Manifeste.
 
 Den Schlüssel gut aufbewahren und nie einchecken: Updates müssen mit demselben
 Schlüssel signiert sein.

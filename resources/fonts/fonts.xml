@@ -3,5 +3,6 @@
     <font id="Sleep" filename="sleep.fnt" antialias="true"/>
     <font id="Date" filename="date.fnt" antialias="true"/>
     <font id="Value" filename="value.fnt" antialias="true"/>
+    <font id="Label" filename="label.fnt" antialias="true"/>
     <font id="Icon" filename="icon.fnt" antialias="true"/>
 </fonts>

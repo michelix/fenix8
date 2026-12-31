@@ -22,6 +22,8 @@ class RundView extends WatchUi.WatchFace {
     private const SLEEP_DX = 9;
     private const SLEEP_DY = 20;
 
+    private const MENU_TIMEOUT = 15000;
+
     private var _editing as Boolean;
     private var _configId as WatchFaceConfig.Id?;
     private var _scale as Float;
@@ -34,6 +36,10 @@ class RundView extends WatchUi.WatchFace {
     // Gauge that the editor draws itself while it is being changed.
     private var _hidden as Number?;
     private var _sleeping as Boolean = false;
+    private var _menu as ChoiceMenu;
+    // Gauge whose menu is open, and since when (milliseconds).
+    private var _menuGauge as Number?;
+    private var _menuSince as Number = 0;
 
     function initialize(editing as Boolean, configId as WatchFaceConfig.Id?) {
         WatchFace.initialize();
@@ -45,6 +51,7 @@ class RundView extends WatchUi.WatchFace {
         _fontDate = WatchUi.loadResource(Rez.Fonts.Date) as FontType;
         var value = WatchUi.loadResource(Rez.Fonts.Value) as FontType;
         var icon = WatchUi.loadResource(Rez.Fonts.Icon) as FontType;
+        _menu = new ChoiceMenu(_scale, icon, WatchUi.loadResource(Rez.Fonts.Label) as FontType);
         _gauges = [
             new Gauge(px(96), px(275), _scale, Complications.COMPLICATION_TYPE_BATTERY, value, icon),
             new Gauge(px(208), px(312), _scale, Complications.COMPLICATION_TYPE_STEPS, value, icon),
@@ -127,6 +134,51 @@ class RundView extends WatchUi.WatchFace {
         });
     }
 
+    // Touch and hold: on a gauge it opens the menu, in the menu it chooses.
+    // Beside the choices it closes the menu without a change.
+    function onHold(x as Number, y as Number) as Boolean {
+        var open = _menuGauge;
+        if (open == null) {
+            var index = indexOf(gaugeAt(x, y));
+            if (index == null) {
+                return false;
+            }
+            _menuGauge = index;
+            _menuSince = System.getTimer();
+        } else {
+            _menuGauge = null;
+            var type = _menu.typeAt(x, y);
+            if (type != null && type != _gauges[open].getType()) {
+                _gauges[open].setType(type);
+                save(open, type);
+                Complications.unsubscribeFromAllUpdates();
+                subscribe();
+            }
+        }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // Stores the choice where Garmin's editor keeps it too.
+    private function save(index as Number, type as Complications.Type) as Void {
+        var settings = WatchFaceConfig.getSettings(null);
+        var chosen = settings == null ? null : settings.complicationSettings;
+        if (settings == null || chosen == null) {
+            return;
+        }
+        for (var i = 0; i < chosen.size(); i++) {
+            if (indexOf(chosen[i].uniqueIdentifier) == index) {
+                chosen[i].complicationId = new Complications.Id(type);
+            }
+        }
+        try {
+            WatchFaceConfig.setSettings(null, settings);
+        } catch (e instanceof Lang.Exception) {
+            // The choice then lasts until the watch face restarts.
+            System.println("Not saved: " + e.getErrorMessage());
+        }
+    }
+
     // Complication id of the gauge at this point.
     function gaugeAt(x as Number, y as Number) as Number? {
         for (var i = 0; i < _gauges.size(); i++) {
@@ -143,6 +195,7 @@ class RundView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _sleeping = true;
+        _menuGauge = null;
         WatchUi.requestUpdate();
     }
 
@@ -163,6 +216,15 @@ class RundView extends WatchUi.WatchFace {
             var step = clock.min * 2 % SLEEP_STEPS - SLEEP_STEPS / 2;
             drawText(dc, CENTER + step * SLEEP_DX, CENTER + step * SLEEP_DY, _fontSleep, 0xAAAAAA, time);
             return;
+        }
+
+        var open = _menuGauge;
+        if (open != null) {
+            if (System.getTimer() - _menuSince < MENU_TIMEOUT) {
+                _menu.draw(dc, _gauges[open].getType());
+                return;
+            }
+            _menuGauge = null;
         }
 
         drawText(dc, CENTER, DATE_Y, _fontDate, _dateColor, formatDate());

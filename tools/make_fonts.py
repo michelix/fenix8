@@ -21,6 +21,13 @@ SIZES = {
 SIZE = 416
 DIGITS = "0123456789"
 LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
+CHOICES = [
+    ("Akku", "A", "#5bd778"), ("Schritte", "B", "#4fc3f7"), ("Puls", "C", "#ff5c7a"),
+    ("Body Batt.", "E", "#ffd54a"), ("Etagen", "D", "#b79cff"), ("Kalorien", "F", "#ff8a4c"),
+    ("Intensität", "H", "#f48fd0"), ("Stress", "G", "#4dd0c0"), ("Temp.", "I", "#dde3e6"),
+]
+HINT = "Zum Wählen halten"
+MENU_LETTERS = "".join(sorted(set(HINT + "".join(c[0] for c in CHOICES))))
 FONTS = {}
 
 
@@ -174,6 +181,7 @@ def previews():
         ("28", 0.28, "#4dd0c0", "#163a36", "G"),
         ("1840", 1, "#ff8a4c", "#472715", "F"),
     ).save(ROOT / "docs" / "preview-other-values.png")
+    menu_frame(2).save(ROOT / "docs" / "preview-menu.png")
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
@@ -190,6 +198,23 @@ def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k
         arc(img, x, y, p, c)
         text(img, x, y, "value", "#ffffff", v)
         text(img, x, y + 34, "icon", c, i)
+    return img
+
+
+def menu_frame(chosen):
+    """Same numbers as ChoiceMenu.mc."""
+    img = Image.new("RGB", (SIZE, SIZE))
+    text(img, 208, 32, "label", "#a9b0b4", HINT)
+    s = 8
+    for i, (label, icon, color) in enumerate(CHOICES):
+        x, y = 100 + i % 3 * 108, 90 + i // 3 * 98
+        r = px(28)
+        mask = Image.new("L", (2 * r * s, 2 * r * s))
+        ImageDraw.Draw(mask).ellipse([0, 0, 2 * r * s - 1, 2 * r * s - 1], fill=255)
+        mask = mask.resize((2 * r, 2 * r), Image.LANCZOS)
+        img.paste(Image.new("RGB", mask.size, color if i == chosen else "#26292b"), (px(x) - r, px(y) - r), mask)
+        text(img, x, y, "icon", "#000000" if i == chosen else color, icon)
+        text(img, x, y + 41, "label", "#ffffff", label)
     return img
 
 
@@ -219,6 +244,7 @@ for SIZE in SIZES:
     text_font("time", 600, 137, DIGITS + ":")
     text_font("sleep", 300, 110, DIGITS + ":")
     text_font("date", 700, 28, DIGITS + ". " + LETTERS)
+    text_font("label", 600, 20, MENU_LETTERS)
     text_font("value", 700, 27, DIGITS + ",k-°")
     icon_font()
     launcher()

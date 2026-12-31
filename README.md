@@ -1,4 +1,4 @@
-# Triorbit
+# Trio Rings
 
 Schlichtes Zifferblatt für runde Garmin-Uhren mit AMOLED-Display: Uhrzeit, Datum und
 drei runde Anzeigen.
@@ -25,7 +25,7 @@ aufgeht, entscheidet die Uhr.
 
 ## Anpassen
 
-Mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch Face“ wählen, „Triorbit“
+Mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch Face“ wählen, „Trio Rings“
 auswählen und auf den Stift (Bearbeiten) gehen. Alle Optionen stehen in
 `resources/configs/watchface.xml`.
 
@@ -44,8 +44,8 @@ Der Editor kennt nur diese zwei Farben, deshalb teilen sich Uhrzeit und Werte ei
 Benötigt das Connect IQ SDK (gebaut mit 9.3.1), die Gerätedateien aus dem SDK Manager
 und einen eigenen Entwicklerschlüssel.
 
-    monkeyc -d fenix843mm -f monkey.jungle -o bin/triorbit.prg -y <schlüssel>.der -w -l 3
-    monkeyc -e -r -f monkey.jungle -o bin/triorbit.iq -y <schlüssel>.der
+    monkeyc -d fenix843mm -f monkey.jungle -o bin/trio-rings.prg -y <schlüssel>.der -w -l 3
+    monkeyc -e -r -f monkey.jungle -o bin/trio-rings.iq -y <schlüssel>.der
 
 Jede Fassung hat eine eigene App-ID:
 

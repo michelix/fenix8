@@ -1,5 +1,5 @@
 <strings>
-    <string id="AppName">Triorbit</string>
+    <string id="AppName">Trio Rings</string>
     <string id="Days">søn,man,tirs,ons,tors,fre,lør</string>
     <string id="Months">jan,feb,mars,apr,mai,juni,juli,aug,sep,okt,nov,des</string>
     <string id="DateFormat">$1$ $2$. $3$</string>

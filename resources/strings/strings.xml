@@ -1,5 +1,5 @@
 <strings>
-    <string id="AppName">Triorbit</string>
+    <string id="AppName">Trio Rings</string>
     <!-- Sunday and January first. $1$ day of the week, $2$ day, $3$ month. -->
     <string id="Days">Sun,Mon,Tue,Wed,Thu,Fri,Sat</string>
     <string id="Months">Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec</string>

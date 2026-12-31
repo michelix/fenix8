@@ -20,7 +20,6 @@ class RundApp extends Application.AppBase {
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new RundView(_editing, _configId);
-        // Outside the editor all touches and buttons are left to the watch.
-        return _editing ? [view, new RundEditDelegate(view)] : [view];
+        return [view, _editing ? new RundEditDelegate(view) : new RundHoldDelegate(view)];
     }
 }

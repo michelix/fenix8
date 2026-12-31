@@ -9,15 +9,22 @@ Es zeigt Uhrzeit, Datum und drei runde Anzeigen.
 
 ## Anzeigen ändern
 
-Direkt auf der Uhr mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch
-Face“ wählen, „Rund“ auswählen und auf den Stift (Bearbeiten) gehen. Dort lassen
-sich die Werte der drei Anzeigen und die Farbe des Datums einstellen.
+Am schnellsten durch langes Antippen: Finger auf eine Anzeige halten, dann im
+Menü den gewünschten Wert halten. Neben den Werten halten oder 15 Sekunden warten
+schließt das Menü ohne Änderung.
+
+![Menü](docs/preview-menu.png)
+
+Oder mit Garmins eigenem Editor, dort lässt sich auch die Farbe des Datums ändern:
+mittlere linke Taste halten, „Watch Face“ wählen, „Rund“ auswählen und auf den Stift
+(Bearbeiten) gehen. Beide Wege speichern an derselben Stelle.
 
 Zur Wahl stehen Akku, Schritte, Puls, Body Battery, Etagen, Kalorien,
 Intensitätsminuten, Stress und Temperatur (`resources/configs/watchface.xml`).
 
-Ein eigenes Menü oder eigene Vibration ist nicht möglich: Das SDK sperrt
-`WatchUi.pushView` und `Attention` für Zifferblätter.
+Das Menü zeichnet das Zifferblatt selbst (`source/ChoiceMenu.mc`), denn das SDK
+sperrt `WatchUi.pushView` und `Attention` für Zifferblätter und meldet dort nur
+langes Antippen, kein kurzes.
 
 ## Bauen
 

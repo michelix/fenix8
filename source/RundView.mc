@@ -9,7 +9,7 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 // Layout for the 416 x 416 display of the fēnix 8 43 mm.
-class KlarView extends WatchUi.WatchFace {
+class RundView extends WatchUi.WatchFace {
     enum {
         SLOT_OFF,
         SLOT_BATTERY,

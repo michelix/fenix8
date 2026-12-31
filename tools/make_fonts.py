@@ -1,0 +1,168 @@
+"""Builds the bitmap fonts, the launcher icon and the preview images.
+
+Usage: python3 tools/make_fonts.py <folder with nunito-300/600/700.ttf>
+Needs Pillow and NumPy. Nunito is licensed under the SIL Open Font License.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+TTF = Path(sys.argv[1])
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "resources" / "fonts"
+DIGITS = "0123456789"
+LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
+FONTS = {}
+
+
+def write_font(name, glyphs, line_height):
+    """glyphs: char -> (image, xoffset, yoffset, xadvance)"""
+    width, x, y, row, places = 512, 0, 0, 0, {}
+    for ch, (img, *_rest) in glyphs.items():
+        if x + img.width + 1 > width:
+            x, y, row = 0, y + row + 1, 0
+        places[ch] = (x, y)
+        x += img.width + 1
+        row = max(row, img.height)
+    height = y + row
+    page = Image.new("L", (width, height))
+    lines = [
+        f'info face="{name}" size={line_height} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0',
+        f"common lineHeight={line_height} base={line_height} scaleW={width} scaleH={height} pages=1 packed=0 alphaChnl=0 redChnl=0 greenChnl=0 blueChnl=0",
+        f'page id=0 file="{name}.png"',
+        f"chars count={len(glyphs)}",
+    ]
+    for ch, (img, xo, yo, adv) in glyphs.items():
+        px, py = places[ch]
+        page.paste(img, (px, py))
+        lines.append(f"char id={ord(ch)} x={px} y={py} width={img.width} height={img.height} xoffset={xo} yoffset={yo} xadvance={adv} page=0 chnl=15")
+    page.save(OUT / f"{name}.png")
+    (OUT / f"{name}.fnt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    FONTS[name] = (glyphs, line_height)
+
+
+def text_font(name, weight, size, chars):
+    font = ImageFont.truetype(str(TTF / f"nunito-{weight}.ttf"), size)
+    top, bottom = font.getbbox("0", anchor="ls")[1::2]
+    pad = math.ceil(size * 0.25)  # room for descenders; keeps digits centred in the line
+    glyphs = {}
+    for ch in chars:
+        l, t, r, b = font.getbbox(ch, anchor="ls")
+        img = Image.new("L", (max(1, r - l), max(1, b - t)))
+        ImageDraw.Draw(img).text((-l, -t), ch, font=font, fill=255, anchor="ls")
+        glyphs[ch] = (img, l, t - top + pad, round(font.getlength(ch)))
+    write_font(name, glyphs, bottom - top + 2 * pad)
+
+
+def icon_font():
+    s, box = 8, 26  # drawn at 8x, then scaled down
+
+    def draw(fn):
+        img = Image.new("L", (box * s, box * s))
+        fn(ImageDraw.Draw(img), lambda *v: [(p + box / 2) * s for p in v])
+        return img.resize((box, box), Image.LANCZOS)
+
+    def battery(d, p):
+        d.rounded_rectangle(p(-11, -6.5, 8, 6.5), 3.5 * s, outline=255, width=round(2.3 * s))
+        d.rounded_rectangle(p(9.5, -3, 12, 3), 1.2 * s, fill=255)
+
+    def steps(d, p):
+        for x, y in ((-5, 2), (5, -4)):
+            d.ellipse(p(x - 3.8, y - 6, x + 3.8, y + 5), fill=255)
+            d.ellipse(p(x - 2.8, y + 5.8, x + 2.8, y + 10), fill=255)
+
+    def heart(d, p):
+        pts = []
+        for i in range(120):
+            a = i * math.tau / 120
+            pts += p(16 * math.sin(a) ** 3 * 0.65, -(13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) * 0.65)
+        d.polygon(pts, fill=255)
+
+    def floors(d, p):
+        d.polygon(p(-10, 9, -10, 4, -4, 4, -4, -1, 2, -1, 2, -6, 10, -6, 10, 9), fill=255)
+
+    glyphs = {c: (draw(f), 0, 0, box) for c, f in zip("ABCD", (battery, steps, heart, floors))}
+    write_font("icon", glyphs, box)
+
+
+def text(img, x, y, name, color, value):
+    glyphs, height = FONTS[name]
+    x -= sum(glyphs[c][3] for c in value) // 2
+    y -= height // 2
+    for c in value:
+        g, xo, yo, adv = glyphs[c]
+        img.paste(Image.new("RGB", g.size, color), (x + xo, y + yo), g)
+        x += adv
+
+
+def arc(img, x, y, part, color, s=8):
+    size, c = 100, 50
+    mask = Image.new("L", (size * s, size * s))
+    d = ImageDraw.Draw(mask)
+    r, w = 39, 8
+    d.arc([(c - r - w / 2) * s, (c - r - w / 2) * s, (c + r + w / 2) * s, (c + r + w / 2) * s], 135, 135 + 270 * part, fill=255, width=w * s)
+    for a in (135, 135 + 270 * part):
+        cx, cy = c + r * math.cos(math.radians(a)), c + r * math.sin(math.radians(a))
+        d.ellipse([(cx - 4) * s, (cy - 4) * s, (cx + 4) * s, (cy + 4) * s], fill=255)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    img.paste(Image.new("RGB", (size, size), color), (x - c, y - c), mask)
+
+
+def sleep_frame(minute):
+    img = Image.new("RGB", (416, 416))
+    step = minute * 2 % 7 - 3
+    text(img, 208 + step * 9, 208 + step * 20, "sleep", "#aaaaaa", f"{minute // 60 % 24}:{minute % 60:02d}")
+    return img
+
+
+def previews():
+    """Same numbers as RundView.mc, so this shows the real fonts and layout."""
+    img = Image.new("RGB", (416, 416))
+    text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
+    text(img, 208, 159, "time", "#ffffff", "10:08")
+    for x, y, v, p, c, t, i in (
+        (96, 275, "82", 0.82, "#5bd778", "#193c22", "A"),
+        (208, 312, "6,4k", 0.64, "#4fc3f7", "#163745", "B"),
+        (320, 275, "61", 0.14, "#ff5c7a", "#471a22", "C"),
+    ):
+        arc(img, x, y, 1, t)
+        arc(img, x, y, p, c)
+        text(img, x, y, "value", "#ffffff", v)
+        text(img, x, y + 34, "icon", c, i)
+    (ROOT / "docs").mkdir(exist_ok=True)
+    img.save(ROOT / "docs" / "preview.png")
+    sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
+
+
+def check_burn_in():
+    """Garmin's limits: at most 10 % of pixels lit, none for more than 3 minutes."""
+    run, worst, lit = np.zeros((416, 416), int), 0, 0
+    for minute in range(24 * 60):
+        on = np.array(sleep_frame(minute).convert("L")) > 0
+        lit = max(lit, on.mean())
+        run = (run + 1) * on
+        worst = max(worst, run.max())
+    print(f"always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
+    assert lit < 0.10 and worst <= 3
+
+
+def launcher():
+    s = 8
+    img = Image.new("RGB", (60 * s, 60 * s))
+    d = ImageDraw.Draw(img)
+    for i, c in enumerate(("#5bd778", "#4fc3f7", "#ff5c7a")):
+        d.arc([6 * s, 6 * s, 54 * s, 54 * s], -80 + i * 120, 20 + i * 120, fill=c, width=7 * s)
+    img.resize((60, 60), Image.LANCZOS).save(ROOT / "resources" / "drawables" / "launcher_icon.png")
+
+
+text_font("time", 600, 137, DIGITS + ":")
+text_font("sleep", 300, 110, DIGITS + ":")
+text_font("date", 700, 28, DIGITS + ". " + LETTERS)
+text_font("value", 700, 27, DIGITS + ",k-")
+icon_font()
+launcher()
+previews()
+check_burn_in()

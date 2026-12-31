@@ -1,0 +1,39 @@
+<settings>
+    <setting propertyKey="@Properties.DateColor" title="@Strings.DateColor">
+        <settingConfig type="list">
+            <listEntry value="16752451">@Strings.Orange</listEntry>
+            <listEntry value="16777215">@Strings.White</listEntry>
+            <listEntry value="11120820">@Strings.Grey</listEntry>
+            <listEntry value="5227511">@Strings.Blue</listEntry>
+            <listEntry value="6018936">@Strings.Green</listEntry>
+            <listEntry value="16735354">@Strings.Red</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.LeftSlot" title="@Strings.LeftSlot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Off</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Steps</listEntry>
+            <listEntry value="3">@Strings.Heart</listEntry>
+            <listEntry value="4">@Strings.Floors</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.MiddleSlot" title="@Strings.MiddleSlot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Off</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Steps</listEntry>
+            <listEntry value="3">@Strings.Heart</listEntry>
+            <listEntry value="4">@Strings.Floors</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.RightSlot" title="@Strings.RightSlot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Off</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Steps</listEntry>
+            <listEntry value="3">@Strings.Heart</listEntry>
+            <listEntry value="4">@Strings.Floors</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

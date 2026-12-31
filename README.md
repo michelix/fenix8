@@ -7,24 +7,27 @@ mit 41 mm (390 × 390) und 45 mm (454 × 454).
 
 Es zeigt Uhrzeit, Datum und drei runde Anzeigen.
 
-## Anzeigen ändern
+## Bereiche öffnen
 
-Am schnellsten durch langes Antippen: Finger auf eine Anzeige halten, dann im
-Menü den gewünschten Wert halten. Neben den Werten halten oder 15 Sekunden warten
-schließt das Menü ohne Änderung.
+Den Finger länger auf eine Anzeige halten öffnet den passenden Bereich der Uhr,
+zum Beispiel Body Battery oder Puls (`Complications.exitTo`). Welcher Bereich
+aufgeht, entscheidet die Uhr.
 
-![Menü](docs/preview-menu.png)
+## Anpassen
 
-Oder mit Garmins eigenem Editor, dort lässt sich auch die Farbe des Datums ändern:
-mittlere linke Taste halten, „Watch Face“ wählen, „Rund“ auswählen und auf den Stift
-(Bearbeiten) gehen. Beide Wege speichern an derselben Stelle.
+Mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch Face“ wählen, „Rund“
+auswählen und auf den Stift (Bearbeiten) gehen. Alle Optionen stehen in
+`resources/configs/watchface.xml`.
 
-Zur Wahl stehen Akku, Schritte, Puls, Body Battery, Etagen, Kalorien,
-Intensitätsminuten, Stress und Temperatur (`resources/configs/watchface.xml`).
+- Schriftart (Style): Rund, Schmal oder Serif
+- Farbe des Datums (Accent Color)
+- Farbe von Uhrzeit und Werten (Data Color)
+- Anzeigen (Data): Akku, Schritte, Puls, Body Battery, Etagen, Kalorien,
+  Intensitätsminuten, Stress und Temperatur
 
-Das Menü zeichnet das Zifferblatt selbst (`source/ChoiceMenu.mc`), denn das SDK
-sperrt `WatchUi.pushView` und `Attention` für Zifferblätter und meldet dort nur
-langes Antippen, kein kurzes.
+Der Editor kennt nur diese zwei Farben, deshalb teilen sich Uhrzeit und Werte eine.
+
+![Schmal](docs/preview-narrow.png) ![Serif](docs/preview-serif.png)
 
 ## Bauen
 
@@ -49,4 +52,4 @@ Schriften, Symbole und Vorschaubilder erzeugt `tools/make_fonts.py`. Es prüft a
 dass die Always-on-Ansicht Garmins Einbrennschutz einhält. Die Vorschaubilder sind
 gerechnet, nicht aus dem Garmin-Simulator.
 
-Schrift: Nunito, SIL Open Font License ([OFL.txt](resources/fonts/OFL.txt)).
+Schriften: Nunito, Barlow Condensed und Bitter, SIL Open Font License ([OFL.txt](resources/fonts/OFL.txt)).

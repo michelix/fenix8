@@ -12,6 +12,11 @@ class RundView extends WatchUi.WatchFace {
     private const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] as Array<String>;
     private const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] as Array<String>;
 
+    // Style ids in resources/configs/watchface.xml.
+    private const STYLE_ROUND = 1;
+    private const STYLE_NARROW = 2;
+    private const STYLE_SERIF = 3;
+
     private const CENTER = 208;
     private const DATE_Y = 78;
     private const TIME_Y = 159;
@@ -22,36 +27,32 @@ class RundView extends WatchUi.WatchFace {
     private const SLEEP_DX = 9;
     private const SLEEP_DY = 20;
 
-    private const MENU_TIMEOUT = 15000;
-
     private var _editing as Boolean;
     private var _configId as WatchFaceConfig.Id?;
     private var _scale as Float;
     private var _fontTime as FontType;
     private var _fontSleep as FontType;
     private var _fontDate as FontType;
+    private var _style as Number = STYLE_ROUND;
     private var _dateColor as Number = 0xFF9F43;
+    // Time and the values in the gauges.
+    private var _textColor as Number = 0xFFFFFF;
     // Gauge i has the complication id i + 1 in resources/configs/watchface.xml.
     private var _gauges as Array<Gauge>;
     // Gauge that the editor draws itself while it is being changed.
     private var _hidden as Number?;
     private var _sleeping as Boolean = false;
-    private var _menu as ChoiceMenu;
-    // Gauge whose menu is open, and since when (milliseconds).
-    private var _menuGauge as Number?;
-    private var _menuSince as Number = 0;
 
     function initialize(editing as Boolean, configId as WatchFaceConfig.Id?) {
         WatchFace.initialize();
         _editing = editing;
         _configId = configId;
         _scale = System.getDeviceSettings().screenWidth / 416.0;
-        _fontTime = WatchUi.loadResource(Rez.Fonts.Time) as FontType;
-        _fontSleep = WatchUi.loadResource(Rez.Fonts.Sleep) as FontType;
-        _fontDate = WatchUi.loadResource(Rez.Fonts.Date) as FontType;
-        var value = WatchUi.loadResource(Rez.Fonts.Value) as FontType;
+        _fontTime = WatchUi.loadResource(Rez.Fonts.TimeRound) as FontType;
+        _fontSleep = WatchUi.loadResource(Rez.Fonts.SleepRound) as FontType;
+        _fontDate = WatchUi.loadResource(Rez.Fonts.DateRound) as FontType;
+        var value = WatchUi.loadResource(Rez.Fonts.ValueRound) as FontType;
         var icon = WatchUi.loadResource(Rez.Fonts.Icon) as FontType;
-        _menu = new ChoiceMenu(_scale, icon, WatchUi.loadResource(Rez.Fonts.Label) as FontType);
         _gauges = [
             new Gauge(px(96), px(275), _scale, Complications.COMPLICATION_TYPE_BATTERY, value, icon),
             new Gauge(px(208), px(312), _scale, Complications.COMPLICATION_TYPE_STEPS, value, icon),
@@ -103,6 +104,17 @@ class RundView extends WatchUi.WatchFace {
             if (accent != null && accent.color != null) {
                 _dateColor = accent.color as Number;
             }
+            var data = settings.complicationColor;
+            if (data != null && data.color != null) {
+                _textColor = data.color as Number;
+                for (var i = 0; i < _gauges.size(); i++) {
+                    _gauges[i].setTextColor(_textColor);
+                }
+            }
+            var style = settings.styleId;
+            if (style != null && style != _style) {
+                loadStyle(style);
+            }
             var chosen = settings.complicationSettings;
             if (chosen != null) {
                 for (var i = 0; i < chosen.size(); i++) {
@@ -121,6 +133,24 @@ class RundView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // Only the fonts of the chosen style are kept in memory.
+    private function loadStyle(style as Number) as Void {
+        var ids = [Rez.Fonts.TimeRound, Rez.Fonts.SleepRound, Rez.Fonts.DateRound, Rez.Fonts.ValueRound] as Array<ResourceId>;
+        if (style == STYLE_NARROW) {
+            ids = [Rez.Fonts.TimeNarrow, Rez.Fonts.SleepNarrow, Rez.Fonts.DateNarrow, Rez.Fonts.ValueNarrow] as Array<ResourceId>;
+        } else if (style == STYLE_SERIF) {
+            ids = [Rez.Fonts.TimeSerif, Rez.Fonts.SleepSerif, Rez.Fonts.DateSerif, Rez.Fonts.ValueSerif] as Array<ResourceId>;
+        }
+        _style = style;
+        _fontTime = WatchUi.loadResource(ids[0]) as FontType;
+        _fontSleep = WatchUi.loadResource(ids[1]) as FontType;
+        _fontDate = WatchUi.loadResource(ids[2]) as FontType;
+        var value = WatchUi.loadResource(ids[3]) as FontType;
+        for (var i = 0; i < _gauges.size(); i++) {
+            _gauges[i].setFont(value);
+        }
+    }
+
     function selectGauge(id as Number?) as ComplicationDrawableRef? {
         var index = indexOf(id);
         _hidden = index;
@@ -134,49 +164,20 @@ class RundView extends WatchUi.WatchFace {
         });
     }
 
-    // Touch and hold: on a gauge it opens the menu, in the menu it chooses.
-    // Beside the choices it closes the menu without a change.
+    // Touch and hold on a gauge opens the matching part of the watch.
     function onHold(x as Number, y as Number) as Boolean {
-        var open = _menuGauge;
-        if (open == null) {
-            var index = indexOf(gaugeAt(x, y));
-            if (index == null) {
-                return false;
-            }
-            _menuGauge = index;
-            _menuSince = System.getTimer();
-        } else {
-            _menuGauge = null;
-            var type = _menu.typeAt(x, y);
-            if (type != null && type != _gauges[open].getType()) {
-                _gauges[open].setType(type);
-                save(open, type);
-                Complications.unsubscribeFromAllUpdates();
-                subscribe();
-            }
-        }
-        WatchUi.requestUpdate();
-        return true;
-    }
-
-    // Stores the choice where Garmin's editor keeps it too.
-    private function save(index as Number, type as Complications.Type) as Void {
-        var settings = WatchFaceConfig.getSettings(null);
-        var chosen = settings == null ? null : settings.complicationSettings;
-        if (settings == null || chosen == null) {
-            return;
-        }
-        for (var i = 0; i < chosen.size(); i++) {
-            if (indexOf(chosen[i].uniqueIdentifier) == index) {
-                chosen[i].complicationId = new Complications.Id(type);
-            }
+        var index = indexOf(gaugeAt(x, y));
+        if (index == null) {
+            return false;
         }
         try {
-            WatchFaceConfig.setSettings(null, settings);
+            Complications.exitTo(new Complications.Id(_gauges[index].getType()));
         } catch (e instanceof Lang.Exception) {
-            // The choice then lasts until the watch face restarts.
-            System.println("Not saved: " + e.getErrorMessage());
+            // Nothing to open for this value: stay on the watch face.
+            System.println("Not opened: " + e.getErrorMessage());
+            return false;
         }
+        return true;
     }
 
     // Complication id of the gauge at this point.
@@ -195,7 +196,6 @@ class RundView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _sleeping = true;
-        _menuGauge = null;
         WatchUi.requestUpdate();
     }
 
@@ -218,17 +218,8 @@ class RundView extends WatchUi.WatchFace {
             return;
         }
 
-        var open = _menuGauge;
-        if (open != null) {
-            if (System.getTimer() - _menuSince < MENU_TIMEOUT) {
-                _menu.draw(dc, _gauges[open].getType());
-                return;
-            }
-            _menuGauge = null;
-        }
-
         drawText(dc, CENTER, DATE_Y, _fontDate, _dateColor, formatDate());
-        drawText(dc, CENTER, TIME_Y, _fontTime, 0xFFFFFF, time);
+        drawText(dc, CENTER, TIME_Y, _fontTime, _textColor, time);
         for (var i = 0; i < _gauges.size(); i++) {
             if (i != _hidden) {
                 _gauges[i].draw(dc);

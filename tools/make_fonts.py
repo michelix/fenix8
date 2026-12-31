@@ -1,7 +1,8 @@
 """Builds the bitmap fonts, the launcher icon and the preview images.
 
-Usage: python3 tools/make_fonts.py <folder with nunito-300/600/700.ttf>
-Needs Pillow and NumPy. Nunito is licensed under the SIL Open Font License.
+Usage: python3 tools/make_fonts.py <folder with the ttf files>
+Needs Pillow and NumPy, and nunito, barlow-condensed and bitter as
+<family>-300/600/700.ttf. All three are licensed under the SIL Open Font License.
 """
 import math
 import sys
@@ -21,13 +22,13 @@ SIZES = {
 SIZE = 416
 DIGITS = "0123456789"
 LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
-CHOICES = [
-    ("Akku", "A", "#5bd778"), ("Schritte", "B", "#4fc3f7"), ("Puls", "C", "#ff5c7a"),
-    ("Body Batt.", "E", "#ffd54a"), ("Etagen", "D", "#b79cff"), ("Kalorien", "F", "#ff8a4c"),
-    ("Intensität", "H", "#f48fd0"), ("Stress", "G", "#4dd0c0"), ("Temp.", "I", "#dde3e6"),
-]
-HINT = "Zum Wählen halten"
-MENU_LETTERS = "".join(sorted(set(HINT + "".join(c[0] for c in CHOICES))))
+# Style -> font family and sizes for time, always-on time, date and values
+STYLES = {
+    "round": ("nunito", 137, 110, 28, 27),
+    "narrow": ("barlow-condensed", 158, 128, 32, 32),
+    "serif": ("bitter", 124, 100, 26, 24),
+}
+STYLE = "round"
 FONTS = {}
 
 
@@ -68,9 +69,9 @@ def write_font(name, glyphs, line_height):
     FONTS[name] = (glyphs, line_height)
 
 
-def text_font(name, weight, size, chars):
+def text_font(name, family, weight, size, chars):
     size = px(size)
-    font = ImageFont.truetype(str(TTF / f"nunito-{weight}.ttf"), size)
+    font = ImageFont.truetype(str(TTF / f"{family}-{weight}.ttf"), size)
     top, bottom = font.getbbox("0", anchor="ls")[1::2]
     pad = math.ceil(size * 0.25)  # room for descenders; keeps digits centred in the line
     glyphs = {}
@@ -79,7 +80,7 @@ def text_font(name, weight, size, chars):
         img = Image.new("L", (max(1, r - l), max(1, b - t)))
         ImageDraw.Draw(img).text((-l, -t), ch, font=font, fill=255, anchor="ls")
         glyphs[ch] = (img, l, t - top + pad, round(font.getlength(ch)))
-    write_font(name, glyphs, bottom - top + 2 * pad)
+    write_font(f"{name}-{STYLE}", glyphs, bottom - top + 2 * pad)
 
 
 def icon_font():
@@ -136,7 +137,7 @@ def icon_font():
 
 
 def text(img, x, y, name, color, value):
-    glyphs, height = FONTS[name]
+    glyphs, height = FONTS.get(name) or FONTS[f"{name}-{STYLE}"]
     x, y = px(x), px(y)
     x -= sum(glyphs[c][3] for c in value) // 2
     y -= height // 2
@@ -171,6 +172,11 @@ def previews():
     """Same numbers as RundView.mc and Gauge.mc, so this shows the real fonts and layout."""
     heart = ("61", 0.14, "#ff5c7a", "#471a22", "C")
     body = ("74", 0.74, "#ffd54a", "#473c15", "E")
+    if STYLE != "round":
+        if SIZE == 416:
+            colors = {"narrow": ("#a9b0b4", "#ffd54a"), "serif": ("#4dd0c0", "#ffffff")}[STYLE]
+            day_frame(heart, date=colors[0], color=colors[1]).save(ROOT / "docs" / f"preview-{STYLE}.png")
+        return
     if SIZE != 416:
         day_frame(heart).save(ROOT / "docs" / f"preview-{SIZE}.png")
         return
@@ -181,14 +187,13 @@ def previews():
         ("28", 0.28, "#4dd0c0", "#163a36", "G"),
         ("1840", 1, "#ff8a4c", "#472715", "F"),
     ).save(ROOT / "docs" / "preview-other-values.png")
-    menu_frame(2).save(ROOT / "docs" / "preview-menu.png")
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
-def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B")):
+def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B"), date="#ff9f43", color="#ffffff"):
     img = Image.new("RGB", (SIZE, SIZE))
-    text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
-    text(img, 208, 159, "time", "#ffffff", "10:08")
+    text(img, 208, 78, "date", date, "Do 31. Dez")
+    text(img, 208, 159, "time", color, "10:08")
     for x, y, v, p, c, t, i in (
         (96, 275, *left),
         (208, 312, *middle),
@@ -196,25 +201,8 @@ def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k
     ):
         arc(img, x, y, 1, t)
         arc(img, x, y, p, c)
-        text(img, x, y, "value", "#ffffff", v)
+        text(img, x, y, "value", color, v)
         text(img, x, y + 34, "icon", c, i)
-    return img
-
-
-def menu_frame(chosen):
-    """Same numbers as ChoiceMenu.mc."""
-    img = Image.new("RGB", (SIZE, SIZE))
-    text(img, 208, 32, "label", "#a9b0b4", HINT)
-    s = 8
-    for i, (label, icon, color) in enumerate(CHOICES):
-        x, y = 100 + i % 3 * 108, 90 + i // 3 * 98
-        r = px(28)
-        mask = Image.new("L", (2 * r * s, 2 * r * s))
-        ImageDraw.Draw(mask).ellipse([0, 0, 2 * r * s - 1, 2 * r * s - 1], fill=255)
-        mask = mask.resize((2 * r, 2 * r), Image.LANCZOS)
-        img.paste(Image.new("RGB", mask.size, color if i == chosen else "#26292b"), (px(x) - r, px(y) - r), mask)
-        text(img, x, y, "icon", "#000000" if i == chosen else color, icon)
-        text(img, x, y + 41, "label", "#ffffff", label)
     return img
 
 
@@ -226,7 +214,7 @@ def check_burn_in():
         lit = max(lit, on.mean())
         run = (run + 1) * on
         worst = max(worst, run.max())
-    print(f"{SIZE} x {SIZE}, always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
+    print(f"{SIZE} x {SIZE}, {STYLE}, always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
     assert lit < 0.10 and worst <= 3
 
 
@@ -241,12 +229,12 @@ def launcher():
 
 
 for SIZE in SIZES:
-    text_font("time", 600, 137, DIGITS + ":")
-    text_font("sleep", 300, 110, DIGITS + ":")
-    text_font("date", 700, 28, DIGITS + ". " + LETTERS)
-    text_font("label", 600, 20, MENU_LETTERS)
-    text_font("value", 700, 27, DIGITS + ",k-°")
     icon_font()
     launcher()
-    previews()
-    check_burn_in()
+    for STYLE, (family, time, sleep, date, value) in STYLES.items():
+        text_font("time", family, 600, time, DIGITS + ":")
+        text_font("sleep", family, 300, sleep, DIGITS + ":")
+        text_font("date", family, 700, date, DIGITS + ". " + LETTERS)
+        text_font("value", family, 700, value, DIGITS + ",k-°")
+        previews()
+        check_burn_in()

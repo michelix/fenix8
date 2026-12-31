@@ -1,10 +1,7 @@
-import Toybox.Activity;
-import Toybox.ActivityMonitor;
-import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
+import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.Math;
-import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
@@ -12,29 +9,12 @@ import Toybox.WatchUi;
 // All positions are for a 416 x 416 display (fēnix 8 43 mm) and are scaled to
 // the real one. The fonts exist once per display size.
 class RundView extends WatchUi.WatchFace {
-    enum {
-        SLOT_OFF,
-        SLOT_BATTERY,
-        SLOT_STEPS,
-        SLOT_HEART,
-        SLOT_FLOORS,
-        SLOT_BODY
-    }
-
     private const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] as Array<String>;
     private const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] as Array<String>;
 
     private const CENTER = 208;
     private const DATE_Y = 78;
     private const TIME_Y = 159;
-    private const SLOT_X = [96, 208, 320] as Array<Number>;
-    private const SLOT_Y = [275, 312, 275] as Array<Number>;
-    private const SLOT_KEYS = ["LeftSlot", "MiddleSlot", "RightSlot"] as Array<String>;
-    // Order in which touch and hold steps through the values.
-    private const CYCLE = [SLOT_BATTERY, SLOT_STEPS, SLOT_HEART, SLOT_BODY, SLOT_FLOORS] as Array<Number>;
-    private const TOUCH_RADIUS = 60;
-    private const RADIUS = 39;
-    private const PEN = 8;
 
     // Always-on mode: the time moves every minute so that no pixel stays lit
     // for more than three minutes (Garmin's burn-in rule for AMOLED).
@@ -42,59 +22,123 @@ class RundView extends WatchUi.WatchFace {
     private const SLEEP_DX = 9;
     private const SLEEP_DY = 20;
 
+    private var _editing as Boolean;
+    private var _configId as WatchFaceConfig.Id?;
     private var _scale as Float;
     private var _fontTime as FontType;
     private var _fontSleep as FontType;
     private var _fontDate as FontType;
-    private var _fontValue as FontType;
-    private var _fontIcon as FontType;
     private var _dateColor as Number = 0xFF9F43;
-    private var _slots as Array<Number> = [1, 2, 3] as Array<Number>;
+    // Gauge i has the complication id i + 1 in resources/configs/watchface.xml.
+    private var _gauges as Array<Gauge>;
+    // Gauge that the editor draws itself while it is being changed.
+    private var _hidden as Number?;
     private var _sleeping as Boolean = false;
 
-    function initialize() {
+    function initialize(editing as Boolean, configId as WatchFaceConfig.Id?) {
         WatchFace.initialize();
+        _editing = editing;
+        _configId = configId;
         _scale = System.getDeviceSettings().screenWidth / 416.0;
         _fontTime = WatchUi.loadResource(Rez.Fonts.Time) as FontType;
         _fontSleep = WatchUi.loadResource(Rez.Fonts.Sleep) as FontType;
         _fontDate = WatchUi.loadResource(Rez.Fonts.Date) as FontType;
-        _fontValue = WatchUi.loadResource(Rez.Fonts.Value) as FontType;
-        _fontIcon = WatchUi.loadResource(Rez.Fonts.Icon) as FontType;
-        loadSettings();
+        var value = WatchUi.loadResource(Rez.Fonts.Value) as FontType;
+        var icon = WatchUi.loadResource(Rez.Fonts.Icon) as FontType;
+        _gauges = [
+            new Gauge(px(96), px(275), _scale, Complications.COMPLICATION_TYPE_BATTERY, value, icon),
+            new Gauge(px(208), px(312), _scale, Complications.COMPLICATION_TYPE_STEPS, value, icon),
+            new Gauge(px(320), px(275), _scale, Complications.COMPLICATION_TYPE_HEART_RATE, value, icon)
+        ] as Array<Gauge>;
     }
 
-    function loadSettings() as Void {
-        _dateColor = readNumber("DateColor", 0xFF9F43);
-        _slots = [
-            readNumber("LeftSlot", SLOT_BATTERY),
-            readNumber("MiddleSlot", SLOT_STEPS),
-            readNumber("RightSlot", SLOT_HEART)
-        ] as Array<Number>;
+    function onShow() as Void {
+        applyConfig(_configId, null);
+        if (!_editing) {
+            Complications.registerComplicationChangeCallback(method(:onValueChanged));
+            subscribe();
+        }
     }
 
-    // Touch and hold on a gauge: show the next value there and remember it.
-    // Returns false if no gauge was hit.
-    function changeSlotAt(x as Number, y as Number) as Boolean {
-        x = (x / _scale).toNumber();
-        y = (y / _scale).toNumber();
-        for (var i = 0; i < 3; i++) {
-            var dx = x - SLOT_X[i];
-            var dy = y - SLOT_Y[i];
-            if (dx * dx + dy * dy <= TOUCH_RADIUS * TOUCH_RADIUS) {
-                // indexOf gives -1 for an empty slot, which leads to the first value.
-                var next = CYCLE[(CYCLE.indexOf(_slots[i]) + 1) % CYCLE.size()];
-                _slots[i] = next;
-                Application.Properties.setValue(SLOT_KEYS[i], next);
-                WatchUi.requestUpdate();
-                return true;
+    function onHide() as Void {
+        if (!_editing) {
+            Complications.unsubscribeFromAllUpdates();
+            Complications.registerComplicationChangeCallback(null);
+        }
+    }
+
+    function onValueChanged(id as Complications.Id) as Void {
+        WatchUi.requestUpdate();
+    }
+
+    // Keeps the values fresh that the gauges read from the system.
+    private function subscribe() as Void {
+        for (var i = 0; i < _gauges.size(); i++) {
+            var type = _gauges[i].getType();
+            if (type == Complications.COMPLICATION_TYPE_BODY_BATTERY
+                    || type == Complications.COMPLICATION_TYPE_STRESS
+                    || type == Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE) {
+                try {
+                    Complications.subscribeToUpdates(new Complications.Id(type));
+                } catch (e instanceof Complications.ComplicationNotFoundException) {
+                    // The gauge then shows "--".
+                }
             }
         }
-        return false;
     }
 
-    private function readNumber(key as String, fallback as Number) as Number {
-        var value = Application.Properties.getValue(key);
-        return value instanceof Number ? value : fallback;
+    // Takes over what was chosen in the editor. editedType is null if nothing
+    // is being edited (any more).
+    function applyConfig(configId as WatchFaceConfig.Id?, editedType as WatchFaceConfigType?) as Void {
+        var settings = WatchFaceConfig.getSettings(configId);
+        if (settings != null) {
+            var accent = settings.accentColor;
+            if (accent != null && accent.color != null) {
+                _dateColor = accent.color as Number;
+            }
+            var chosen = settings.complicationSettings;
+            if (chosen != null) {
+                for (var i = 0; i < chosen.size(); i++) {
+                    var index = indexOf(chosen[i].uniqueIdentifier);
+                    var id = chosen[i].complicationId;
+                    var type = id == null ? null : id.getType();
+                    if (index != null && type != null) {
+                        _gauges[index].setType(type);
+                    }
+                }
+            }
+        }
+        if (editedType != WatchUi.WATCH_FACE_CONFIG_TYPE_COMPLICATION) {
+            _hidden = null;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function selectGauge(id as Number?) as ComplicationDrawableRef? {
+        var index = indexOf(id);
+        _hidden = index;
+        WatchUi.requestUpdate();
+        if (index == null) {
+            return null;
+        }
+        return new WatchUi.ComplicationDrawableRef({
+            :drawable => _gauges[index],
+            :boundingBox => _gauges[index].getBounds()
+        });
+    }
+
+    // Complication id of the gauge at this point.
+    function gaugeAt(x as Number, y as Number) as Number? {
+        for (var i = 0; i < _gauges.size(); i++) {
+            if (_gauges[i].getBounds().includesPoint(x, y)) {
+                return i + 1;
+            }
+        }
+        return null;
+    }
+
+    private function indexOf(id as Number?) as Number? {
+        return id == null || id < 1 || id > _gauges.size() ? null : id - 1;
     }
 
     function onEnterSleep() as Void {
@@ -116,20 +160,18 @@ class RundView extends WatchUi.WatchFace {
         var settings = System.getDeviceSettings();
         var time = formatTime(clock.hour, clock.min, settings.is24Hour);
         if (_sleeping && settings.requiresBurnInProtection) {
-            drawSleep(dc, time, clock.min);
+            var step = clock.min * 2 % SLEEP_STEPS - SLEEP_STEPS / 2;
+            drawText(dc, CENTER + step * SLEEP_DX, CENTER + step * SLEEP_DY, _fontSleep, 0xAAAAAA, time);
             return;
         }
 
         drawText(dc, CENTER, DATE_Y, _fontDate, _dateColor, formatDate());
         drawText(dc, CENTER, TIME_Y, _fontTime, 0xFFFFFF, time);
-        for (var i = 0; i < 3; i++) {
-            drawSlot(dc, SLOT_X[i], SLOT_Y[i], _slots[i]);
+        for (var i = 0; i < _gauges.size(); i++) {
+            if (i != _hidden) {
+                _gauges[i].draw(dc);
+            }
         }
-    }
-
-    private function drawSleep(dc as Dc, time as String, minute as Number) as Void {
-        var step = minute * 2 % SLEEP_STEPS - SLEEP_STEPS / 2;
-        drawText(dc, CENTER + step * SLEEP_DX, CENTER + step * SLEEP_DY, _fontSleep, 0xAAAAAA, time);
     }
 
     private function formatTime(hour as Number, minute as Number, is24Hour as Boolean) as String {
@@ -154,90 +196,5 @@ class RundView extends WatchUi.WatchFace {
     private function drawText(dc as Dc, x as Number, y as Number, font as FontType, color as Number, text as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(px(x), px(y), font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    private function drawSlot(dc as Dc, x as Number, y as Number, slot as Number) as Void {
-        if (slot == SLOT_BATTERY) {
-            var battery = System.getSystemStats().battery;
-            drawGauge(dc, x, y, battery.format("%d"), battery / 100.0, 0x5BD778, 0x193C22, "A");
-        } else if (slot == SLOT_STEPS) {
-            var info = ActivityMonitor.getInfo();
-            drawGauge(dc, x, y, formatSteps(info.steps), share(info.steps, info.stepGoal), 0x4FC3F7, 0x163745, "B");
-        } else if (slot == SLOT_HEART) {
-            var rate = heartRate();
-            // The arc runs from 40 to 190 beats per minute.
-            var part = rate == null ? 0.0 : (rate - 40) / 150.0;
-            drawGauge(dc, x, y, rate == null ? "--" : rate.toString(), part, 0xFF5C7A, 0x471A22, "C");
-        } else if (slot == SLOT_FLOORS) {
-            var info = ActivityMonitor.getInfo();
-            var floors = info.floorsClimbed;
-            drawGauge(dc, x, y, floors == null ? "--" : floors.toString(), share(floors, info.floorsClimbedGoal), 0xB79CFF, 0x332C47, "D");
-        } else if (slot == SLOT_BODY) {
-            var body = bodyBattery();
-            drawGauge(dc, x, y, body == null ? "--" : body.toString(), share(body, 100), 0xFFD54A, 0x473C15, "E");
-        }
-    }
-
-    private function share(value as Number?, goal as Number?) as Float {
-        return value == null || goal == null || goal <= 0 ? 0.0 : value.toFloat() / goal;
-    }
-
-    // 940 -> "940", 6400 -> "6,4k", 12800 -> "12k"
-    private function formatSteps(steps as Number?) as String {
-        if (steps == null) {
-            return "--";
-        }
-        if (steps < 1000) {
-            return steps.toString();
-        }
-        if (steps < 10000) {
-            return (steps / 1000) + "," + (steps % 1000 / 100) + "k";
-        }
-        return (steps / 1000) + "k";
-    }
-
-    private function bodyBattery() as Number? {
-        var sample = SensorHistory.getBodyBatteryHistory({:period => 1}).next();
-        var value = sample == null ? null : sample.data;
-        return value == null ? null : value.toNumber();
-    }
-
-    private function heartRate() as Number? {
-        var activity = Activity.getActivityInfo();
-        if (activity != null && activity.currentHeartRate != null) {
-            return activity.currentHeartRate;
-        }
-        var sample = ActivityMonitor.getHeartRateHistory(1, true).next();
-        if (sample != null && sample.heartRate != ActivityMonitor.INVALID_HR_SAMPLE) {
-            return sample.heartRate;
-        }
-        return null;
-    }
-
-    private function drawGauge(dc as Dc, x as Number, y as Number, value as String, part as Float, color as Number, track as Number, icon as String) as Void {
-        drawArc(dc, x, y, 1.0, track);
-        if (part > 0.0) {
-            drawArc(dc, x, y, part > 1.0 ? 1.0 : part, color);
-        }
-        drawText(dc, x, y, _fontValue, 0xFFFFFF, value);
-        drawText(dc, x, y + 34, _fontIcon, color, icon);
-    }
-
-    // 270 degree arc, open at the bottom, with round ends.
-    private function drawArc(dc as Dc, x as Number, y as Number, part as Float, color as Number) as Void {
-        var end = 225.0 - 270.0 * part;
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(px(PEN));
-        if (part * 270.0 >= 1.0) {
-            dc.drawArc(px(x), px(y), px(RADIUS), Graphics.ARC_CLOCKWISE, 225, end < 0.0 ? end + 360.0 : end);
-        }
-        drawCap(dc, x, y, 225.0);
-        drawCap(dc, x, y, end);
-    }
-
-    private function drawCap(dc as Dc, x as Number, y as Number, degrees as Float) as Void {
-        var angle = Math.toRadians(degrees);
-        var radius = px(RADIUS);
-        dc.fillCircle(px(x) + radius * Math.cos(angle), px(y) - radius * Math.sin(angle), px(PEN) / 2.0);
     }
 }

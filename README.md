@@ -5,13 +5,19 @@ mit 41 mm (390 × 390) und 45 mm (454 × 454).
 
 ![Vorschau](docs/preview.png) ![Always-on](docs/preview-always-on.png)
 
-Es zeigt Uhrzeit, Datum und drei runde Anzeigen (Akku, Schritte, Puls). Datumsfarbe
-und Anzeigen lassen sich in Garmin Connect ändern. Dort lässt sich jede Anzeige auch
-ausschalten.
+Es zeigt Uhrzeit, Datum und drei runde Anzeigen.
 
-Direkt auf der Uhr: Finger länger auf eine Anzeige halten, dann wechselt sie zum
-nächsten Wert. Reihenfolge: Akku, Schritte, Puls, Body Battery, Etagen. Die Auswahl
-bleibt gespeichert.
+## Anzeigen ändern
+
+Direkt auf der Uhr mit Garmins eigenem Editor: mittlere linke Taste halten, „Watch
+Face“ wählen, „Rund“ auswählen und auf den Stift (Bearbeiten) gehen. Dort lassen
+sich die Werte der drei Anzeigen und die Farbe des Datums einstellen.
+
+Zur Wahl stehen Akku, Schritte, Puls, Body Battery, Etagen, Kalorien,
+Intensitätsminuten, Stress und Temperatur (`resources/configs/watchface.xml`).
+
+Ein eigenes Menü oder eigene Vibration ist nicht möglich: Das SDK sperrt
+`WatchUi.pushView` und `Attention` für Zifferblätter.
 
 ## Bauen
 

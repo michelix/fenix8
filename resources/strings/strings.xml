@@ -1,19 +1,9 @@
 <strings>
     <string id="AppName">Rund</string>
-    <string id="DateColor">Farbe des Datums</string>
-    <string id="LeftSlot">Anzeige links</string>
-    <string id="MiddleSlot">Anzeige Mitte</string>
-    <string id="RightSlot">Anzeige rechts</string>
     <string id="Orange">Orange</string>
     <string id="White">Weiß</string>
     <string id="Grey">Grau</string>
     <string id="Blue">Blau</string>
     <string id="Green">Grün</string>
     <string id="Red">Rot</string>
-    <string id="Off">Aus</string>
-    <string id="Battery">Akku</string>
-    <string id="Steps">Schritte</string>
-    <string id="Heart">Puls</string>
-    <string id="Floors">Etagen</string>
-    <string id="Body">Body Battery</string>
 </strings>

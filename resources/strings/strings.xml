@@ -1,16 +1,23 @@
 <strings>
-    <string id="AppName">Rund</string>
+    <string id="AppName">Trio Rings</string>
+    <!-- Sunday and January first. $1$ day of the week, $2$ day, $3$ month. -->
+    <string id="Days">Sun,Mon,Tue,Wed,Thu,Fri,Sat</string>
+    <string id="Months">Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec</string>
+    <string id="DateFormat">$1$ $2$ $3$</string>
+    <!-- Where temperatures are shown in °F the month comes first in English. -->
+    <string id="DateFormatFahrenheit">$1$ $3$ $2$</string>
+    <string id="Decimal">.</string>
     <string id="Orange">Orange</string>
-    <string id="White">Weiß</string>
-    <string id="Grey">Grau</string>
-    <string id="Blue">Blau</string>
-    <string id="Green">Grün</string>
-    <string id="Red">Rot</string>
-    <string id="Yellow">Gelb</string>
-    <string id="Pink">Rosa</string>
-    <string id="Violet">Violett</string>
-    <string id="Turquoise">Türkis</string>
-    <string id="StyleRound">Rund</string>
-    <string id="StyleNarrow">Schmal</string>
+    <string id="White">White</string>
+    <string id="Grey">Gray</string>
+    <string id="Yellow">Yellow</string>
+    <string id="Red">Red</string>
+    <string id="Pink">Pink</string>
+    <string id="Violet">Violet</string>
+    <string id="Blue">Blue</string>
+    <string id="Turquoise">Turquoise</string>
+    <string id="Green">Green</string>
+    <string id="StyleRound">Round</string>
+    <string id="StyleNarrow">Narrow</string>
     <string id="StyleSerif">Serif</string>
 </strings>

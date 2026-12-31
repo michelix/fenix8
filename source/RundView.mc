@@ -9,9 +9,6 @@ import Toybox.WatchUi;
 // All positions are for a 416 x 416 display (fēnix 8 43 mm) and are scaled to
 // the real one. The fonts exist once per display size.
 class RundView extends WatchUi.WatchFace {
-    private const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] as Array<String>;
-    private const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] as Array<String>;
-
     // Style ids in resources/configs/watchface.xml.
     private const STYLE_ROUND = 1;
     private const STYLE_NARROW = 2;
@@ -33,6 +30,10 @@ class RundView extends WatchUi.WatchFace {
     private var _fontTime as FontType;
     private var _fontSleep as FontType;
     private var _fontDate as FontType;
+    // Names in the language of the watch, see resources*/strings.
+    private var _days as Array<String>;
+    private var _months as Array<String>;
+    private var _dateFormat as String;
     private var _style as Number = STYLE_ROUND;
     private var _dateColor as Number = 0xFF9F43;
     // Time and the values in the gauges.
@@ -48,6 +49,10 @@ class RundView extends WatchUi.WatchFace {
         _editing = editing;
         _configId = configId;
         _scale = System.getDeviceSettings().screenWidth / 416.0;
+        _days = split(WatchUi.loadResource(Rez.Strings.Days) as String);
+        _months = split(WatchUi.loadResource(Rez.Strings.Months) as String);
+        var fahrenheit = System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE;
+        _dateFormat = WatchUi.loadResource(fahrenheit ? Rez.Strings.DateFormatFahrenheit : Rez.Strings.DateFormat) as String;
         _fontTime = WatchUi.loadResource(Rez.Fonts.TimeRound) as FontType;
         _fontSleep = WatchUi.loadResource(Rez.Fonts.SleepRound) as FontType;
         _fontDate = WatchUi.loadResource(Rez.Fonts.DateRound) as FontType;
@@ -239,7 +244,7 @@ class RundView extends WatchUi.WatchFace {
 
     private function formatDate() as String {
         var info = Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        return DAYS[(info.day_of_week as Number) - 1] + " " + info.day + ". " + MONTHS[(info.month as Number) - 1];
+        return Lang.format(_dateFormat, [_days[(info.day_of_week as Number) - 1], info.day, _months[(info.month as Number) - 1]]);
     }
 
     private function px(value as Number) as Number {
@@ -250,4 +255,18 @@ class RundView extends WatchUi.WatchFace {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(px(x), px(y), font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
+}
+
+// "a,b,c" -> ["a", "b", "c"]
+function split(text as String) as Array<String> {
+    var parts = [] as Array<String>;
+    var rest = text;
+    var at = rest.find(",");
+    while (at != null) {
+        parts.add(rest.substring(0, at) as String);
+        rest = rest.substring(at + 1, rest.length()) as String;
+        at = rest.find(",");
+    }
+    parts.add(rest);
+    return parts;
 }

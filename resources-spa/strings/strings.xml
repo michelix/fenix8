@@ -1,0 +1,21 @@
+<strings>
+    <string id="AppName">Trio Rings</string>
+    <string id="Days">dom,lun,mar,mié,jue,vie,sáb</string>
+    <string id="Months">ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic</string>
+    <string id="DateFormat">$1$ $2$ $3$</string>
+    <string id="DateFormatFahrenheit">$1$ $2$ $3$</string>
+    <string id="Decimal">,</string>
+    <string id="Orange">Naranja</string>
+    <string id="White">Blanco</string>
+    <string id="Grey">Gris</string>
+    <string id="Yellow">Amarillo</string>
+    <string id="Red">Rojo</string>
+    <string id="Pink">Rosa</string>
+    <string id="Violet">Violeta</string>
+    <string id="Blue">Azul</string>
+    <string id="Turquoise">Turquesa</string>
+    <string id="Green">Verde</string>
+    <string id="StyleRound">Redonda</string>
+    <string id="StyleNarrow">Estrecha</string>
+    <string id="StyleSerif">Serif</string>
+</strings>

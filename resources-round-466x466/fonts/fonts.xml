@@ -1,0 +1,15 @@
+<fonts>
+    <font id="TimeRound" filename="time-round.fnt" antialias="true"/>
+    <font id="SleepRound" filename="sleep-round.fnt" antialias="true"/>
+    <font id="DateRound" filename="date-round.fnt" antialias="true"/>
+    <font id="ValueRound" filename="value-round.fnt" antialias="true"/>
+    <font id="TimeNarrow" filename="time-narrow.fnt" antialias="true"/>
+    <font id="SleepNarrow" filename="sleep-narrow.fnt" antialias="true"/>
+    <font id="DateNarrow" filename="date-narrow.fnt" antialias="true"/>
+    <font id="ValueNarrow" filename="value-narrow.fnt" antialias="true"/>
+    <font id="TimeSerif" filename="time-serif.fnt" antialias="true"/>
+    <font id="SleepSerif" filename="sleep-serif.fnt" antialias="true"/>
+    <font id="DateSerif" filename="date-serif.fnt" antialias="true"/>
+    <font id="ValueSerif" filename="value-serif.fnt" antialias="true"/>
+    <font id="Icon" filename="icon.fnt" antialias="true"/>
+</fonts>

@@ -1,0 +1,2 @@
+# Public version for the Connect IQ Store. The beta keeps its own app id.
+project.manifest = manifest-store.xml

@@ -12,10 +12,27 @@ from PIL import Image, ImageDraw, ImageFont
 
 TTF = Path(sys.argv[1])
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "resources" / "fonts"
+# Display size -> resource folder and launcher icon size
+SIZES = {
+    416: ("resources", 60),  # fēnix 8 43 mm
+    390: ("resources-round-390x390", 54),  # Venu 4 41 mm
+    454: ("resources-round-454x454", 65),  # Venu 4 45 mm
+}
+SIZE = 416
 DIGITS = "0123456789"
 LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
 FONTS = {}
+
+
+def px(value):
+    """Like px() in RundView.mc: scales a position made for 416 x 416."""
+    return int(value * SIZE / 416 + 0.5)
+
+
+def out(kind):
+    folder = ROOT / SIZES[SIZE][0] / kind
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def write_font(name, glyphs, line_height):
@@ -39,12 +56,13 @@ def write_font(name, glyphs, line_height):
         px, py = places[ch]
         page.paste(img, (px, py))
         lines.append(f"char id={ord(ch)} x={px} y={py} width={img.width} height={img.height} xoffset={xo} yoffset={yo} xadvance={adv} page=0 chnl=15")
-    page.save(OUT / f"{name}.png")
-    (OUT / f"{name}.fnt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    page.save(out("fonts") / f"{name}.png")
+    (out("fonts") / f"{name}.fnt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     FONTS[name] = (glyphs, line_height)
 
 
 def text_font(name, weight, size, chars):
+    size = px(size)
     font = ImageFont.truetype(str(TTF / f"nunito-{weight}.ttf"), size)
     top, bottom = font.getbbox("0", anchor="ls")[1::2]
     pad = math.ceil(size * 0.25)  # room for descenders; keeps digits centred in the line
@@ -59,11 +77,12 @@ def text_font(name, weight, size, chars):
 
 def icon_font():
     s, box = 8, 26  # drawn at 8x, then scaled down
+    small = px(box)
 
     def draw(fn):
         img = Image.new("L", (box * s, box * s))
         fn(ImageDraw.Draw(img), lambda *v: [(p + box / 2) * s for p in v])
-        return img.resize((box, box), Image.LANCZOS)
+        return img.resize((small, small), Image.LANCZOS)
 
     def battery(d, p):
         d.rounded_rectangle(p(-11, -6.5, 8, 6.5), 3.5 * s, outline=255, width=round(2.3 * s))
@@ -88,12 +107,13 @@ def icon_font():
         d.ellipse(p(-4, -11.5, 4, -3.5), fill=255)
         d.pieslice(p(-9, -2, 9, 20), 180, 360, fill=255)
 
-    glyphs = {c: (draw(f), 0, 0, box) for c, f in zip("ABCDE", (battery, steps, heart, floors, body))}
-    write_font("icon", glyphs, box)
+    glyphs = {c: (draw(f), 0, 0, small) for c, f in zip("ABCDE", (battery, steps, heart, floors, body))}
+    write_font("icon", glyphs, small)
 
 
 def text(img, x, y, name, color, value):
     glyphs, height = FONTS[name]
+    x, y = px(x), px(y)
     x -= sum(glyphs[c][3] for c in value) // 2
     y -= height // 2
     for c in value:
@@ -103,20 +123,21 @@ def text(img, x, y, name, color, value):
 
 
 def arc(img, x, y, part, color, s=8):
-    size, c = 100, 50
+    x, y = px(x), px(y)
+    size, c = 120, 60
     mask = Image.new("L", (size * s, size * s))
     d = ImageDraw.Draw(mask)
-    r, w = 39, 8
+    r, w = px(39), px(8)
     d.arc([(c - r - w / 2) * s, (c - r - w / 2) * s, (c + r + w / 2) * s, (c + r + w / 2) * s], 135, 135 + 270 * part, fill=255, width=w * s)
     for a in (135, 135 + 270 * part):
         cx, cy = c + r * math.cos(math.radians(a)), c + r * math.sin(math.radians(a))
-        d.ellipse([(cx - 4) * s, (cy - 4) * s, (cx + 4) * s, (cy + 4) * s], fill=255)
+        d.ellipse([(cx - w / 2) * s, (cy - w / 2) * s, (cx + w / 2) * s, (cy + w / 2) * s], fill=255)
     mask = mask.resize((size, size), Image.LANCZOS)
     img.paste(Image.new("RGB", (size, size), color), (x - c, y - c), mask)
 
 
 def sleep_frame(minute):
-    img = Image.new("RGB", (416, 416))
+    img = Image.new("RGB", (SIZE, SIZE))
     step = minute * 2 % 7 - 3
     text(img, 208 + step * 9, 208 + step * 20, "sleep", "#aaaaaa", f"{minute // 60 % 24}:{minute % 60:02d}")
     return img
@@ -126,14 +147,16 @@ def previews():
     """Same numbers as RundView.mc, so this shows the real fonts and layout."""
     heart = ("61", 0.14, "#ff5c7a", "#471a22", "C")
     body = ("74", 0.74, "#ffd54a", "#473c15", "E")
-    (ROOT / "docs").mkdir(exist_ok=True)
+    if SIZE != 416:
+        day_frame(heart).save(ROOT / "docs" / f"preview-{SIZE}.png")
+        return
     day_frame(heart).save(ROOT / "docs" / "preview.png")
     day_frame(body).save(ROOT / "docs" / "preview-body-battery.png")
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
 def day_frame(right):
-    img = Image.new("RGB", (416, 416))
+    img = Image.new("RGB", (SIZE, SIZE))
     text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
     text(img, 208, 159, "time", "#ffffff", "10:08")
     for x, y, v, p, c, t, i in (
@@ -150,13 +173,13 @@ def day_frame(right):
 
 def check_burn_in():
     """Garmin's limits: at most 10 % of pixels lit, none for more than 3 minutes."""
-    run, worst, lit = np.zeros((416, 416), int), 0, 0
+    run, worst, lit = np.zeros((SIZE, SIZE), int), 0, 0
     for minute in range(24 * 60):
         on = np.array(sleep_frame(minute).convert("L")) > 0
         lit = max(lit, on.mean())
         run = (run + 1) * on
         worst = max(worst, run.max())
-    print(f"always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
+    print(f"{SIZE} x {SIZE}, always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
     assert lit < 0.10 and worst <= 3
 
 
@@ -166,14 +189,16 @@ def launcher():
     d = ImageDraw.Draw(img)
     for i, c in enumerate(("#5bd778", "#4fc3f7", "#ff5c7a")):
         d.arc([6 * s, 6 * s, 54 * s, 54 * s], -80 + i * 120, 20 + i * 120, fill=c, width=7 * s)
-    img.resize((60, 60), Image.LANCZOS).save(ROOT / "resources" / "drawables" / "launcher_icon.png")
+    side = SIZES[SIZE][1]
+    img.resize((side, side), Image.LANCZOS).save(out("drawables") / "launcher_icon.png")
 
 
-text_font("time", 600, 137, DIGITS + ":")
-text_font("sleep", 300, 110, DIGITS + ":")
-text_font("date", 700, 28, DIGITS + ". " + LETTERS)
-text_font("value", 700, 27, DIGITS + ",k-")
-icon_font()
-launcher()
-previews()
-check_burn_in()
+for SIZE in SIZES:
+    text_font("time", 600, 137, DIGITS + ":")
+    text_font("sleep", 300, 110, DIGITS + ":")
+    text_font("date", 700, 28, DIGITS + ". " + LETTERS)
+    text_font("value", 700, 27, DIGITS + ",k-")
+    icon_font()
+    launcher()
+    previews()
+    check_burn_in()

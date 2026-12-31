@@ -9,7 +9,8 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// Layout for the 416 x 416 display of the fēnix 8 43 mm.
+// All positions are for a 416 x 416 display (fēnix 8 43 mm) and are scaled to
+// the real one. The fonts exist once per display size.
 class RundView extends WatchUi.WatchFace {
     enum {
         SLOT_OFF,
@@ -41,6 +42,7 @@ class RundView extends WatchUi.WatchFace {
     private const SLEEP_DX = 9;
     private const SLEEP_DY = 20;
 
+    private var _scale as Float;
     private var _fontTime as FontType;
     private var _fontSleep as FontType;
     private var _fontDate as FontType;
@@ -52,6 +54,7 @@ class RundView extends WatchUi.WatchFace {
 
     function initialize() {
         WatchFace.initialize();
+        _scale = System.getDeviceSettings().screenWidth / 416.0;
         _fontTime = WatchUi.loadResource(Rez.Fonts.Time) as FontType;
         _fontSleep = WatchUi.loadResource(Rez.Fonts.Sleep) as FontType;
         _fontDate = WatchUi.loadResource(Rez.Fonts.Date) as FontType;
@@ -72,6 +75,8 @@ class RundView extends WatchUi.WatchFace {
     // Touch and hold on a gauge: show the next value there and remember it.
     // Returns false if no gauge was hit.
     function changeSlotAt(x as Number, y as Number) as Boolean {
+        x = (x / _scale).toNumber();
+        y = (y / _scale).toNumber();
         for (var i = 0; i < 3; i++) {
             var dx = x - SLOT_X[i];
             var dy = y - SLOT_Y[i];
@@ -142,9 +147,13 @@ class RundView extends WatchUi.WatchFace {
         return DAYS[(info.day_of_week as Number) - 1] + " " + info.day + ". " + MONTHS[(info.month as Number) - 1];
     }
 
+    private function px(value as Number) as Number {
+        return (value * _scale + 0.5).toNumber();
+    }
+
     private function drawText(dc as Dc, x as Number, y as Number, font as FontType, color as Number, text as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(px(x), px(y), font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawSlot(dc as Dc, x as Number, y as Number, slot as Number) as Void {
@@ -218,9 +227,9 @@ class RundView extends WatchUi.WatchFace {
     private function drawArc(dc as Dc, x as Number, y as Number, part as Float, color as Number) as Void {
         var end = 225.0 - 270.0 * part;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(PEN);
+        dc.setPenWidth(px(PEN));
         if (part * 270.0 >= 1.0) {
-            dc.drawArc(x, y, RADIUS, Graphics.ARC_CLOCKWISE, 225, end < 0.0 ? end + 360.0 : end);
+            dc.drawArc(px(x), px(y), px(RADIUS), Graphics.ARC_CLOCKWISE, 225, end < 0.0 ? end + 360.0 : end);
         }
         drawCap(dc, x, y, 225.0);
         drawCap(dc, x, y, end);
@@ -228,6 +237,7 @@ class RundView extends WatchUi.WatchFace {
 
     private function drawCap(dc as Dc, x as Number, y as Number, degrees as Float) as Void {
         var angle = Math.toRadians(degrees);
-        dc.fillCircle(x + RADIUS * Math.cos(angle), y - RADIUS * Math.sin(angle), PEN / 2);
+        var radius = px(RADIUS);
+        dc.fillCircle(px(x) + radius * Math.cos(angle), px(y) - radius * Math.sin(angle), px(PEN) / 2.0);
     }
 }

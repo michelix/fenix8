@@ -107,7 +107,24 @@ def icon_font():
         d.ellipse(p(-4, -11.5, 4, -3.5), fill=255)
         d.pieslice(p(-9, -2, 9, 20), 180, 360, fill=255)
 
-    glyphs = {c: (draw(f), 0, 0, small) for c, f in zip("ABCDE", (battery, steps, heart, floors, body))}
+    def flame(d, p):
+        d.polygon(p(1, -12, 6, -5, 8, 1, 7, 6, 3, 10, -3, 10, -7, 6, -8, 1, -6, -4, -3, -1, -1, -6), fill=255)
+
+    def wave(d, p):
+        pts = []
+        for i in range(61):
+            pts += p(-11 + 22 * i / 60, 6 * math.sin(i / 60 * math.tau * 1.5))
+        d.line(pts, fill=255, width=round(2.6 * s), joint="curve")
+
+    def bolt(d, p):
+        d.polygon(p(3, -12, -7, 2, -1, 2, -3, 12, 7, -3, 1, -3), fill=255)
+
+    def thermometer(d, p):
+        d.rounded_rectangle(p(-3, -12, 3, 6), 3 * s, fill=255)
+        d.ellipse(p(-6, 0, 6, 12), fill=255)
+
+    icons = (battery, steps, heart, floors, body, flame, wave, bolt, thermometer)
+    glyphs = {c: (draw(f), 0, 0, small) for c, f in zip("ABCDEFGHI", icons)}
     write_font("icon", glyphs, small)
 
 
@@ -144,7 +161,7 @@ def sleep_frame(minute):
 
 
 def previews():
-    """Same numbers as RundView.mc, so this shows the real fonts and layout."""
+    """Same numbers as RundView.mc and Gauge.mc, so this shows the real fonts and layout."""
     heart = ("61", 0.14, "#ff5c7a", "#471a22", "C")
     body = ("74", 0.74, "#ffd54a", "#473c15", "E")
     if SIZE != 416:
@@ -152,16 +169,21 @@ def previews():
         return
     day_frame(heart).save(ROOT / "docs" / "preview.png")
     day_frame(body).save(ROOT / "docs" / "preview-body-battery.png")
+    day_frame(
+        ("12°", 1, "#dde3e6", "#3e4041", "I"),
+        ("28", 0.28, "#4dd0c0", "#163a36", "G"),
+        ("1840", 1, "#ff8a4c", "#472715", "F"),
+    ).save(ROOT / "docs" / "preview-other-values.png")
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
-def day_frame(right):
+def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B")):
     img = Image.new("RGB", (SIZE, SIZE))
     text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
     text(img, 208, 159, "time", "#ffffff", "10:08")
     for x, y, v, p, c, t, i in (
-        (96, 275, "82", 0.82, "#5bd778", "#193c22", "A"),
-        (208, 312, "6,4k", 0.64, "#4fc3f7", "#163745", "B"),
+        (96, 275, *left),
+        (208, 312, *middle),
         (320, 275, *right),
     ):
         arc(img, x, y, 1, t)
@@ -197,7 +219,7 @@ for SIZE in SIZES:
     text_font("time", 600, 137, DIGITS + ":")
     text_font("sleep", 300, 110, DIGITS + ":")
     text_font("date", 700, 28, DIGITS + ". " + LETTERS)
-    text_font("value", 700, 27, DIGITS + ",k-")
+    text_font("value", 700, 27, DIGITS + ",k-°")
     icon_font()
     launcher()
     previews()

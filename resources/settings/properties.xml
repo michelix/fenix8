@@ -1,6 +1,0 @@
-<properties>
-    <property id="DateColor" type="number">0xFF9F43</property>
-    <property id="LeftSlot" type="number">1</property>
-    <property id="MiddleSlot" type="number">2</property>
-    <property id="RightSlot" type="number">3</property>
-</properties>

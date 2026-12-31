@@ -1,0 +1,48 @@
+<resources>
+    <!-- Options for Garmin's watch face editor on the watch. -->
+    <watchface-config>
+        <data>
+            <complication id="1">
+                <type default="true">Complications.COMPLICATION_TYPE_BATTERY</type>
+                <type>Complications.COMPLICATION_TYPE_STEPS</type>
+                <type>Complications.COMPLICATION_TYPE_HEART_RATE</type>
+                <type>Complications.COMPLICATION_TYPE_BODY_BATTERY</type>
+                <type>Complications.COMPLICATION_TYPE_FLOORS_CLIMBED</type>
+                <type>Complications.COMPLICATION_TYPE_CALORIES</type>
+                <type>Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
+                <type>Complications.COMPLICATION_TYPE_STRESS</type>
+                <type>Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE</type>
+            </complication>
+            <complication id="2">
+                <type>Complications.COMPLICATION_TYPE_BATTERY</type>
+                <type default="true">Complications.COMPLICATION_TYPE_STEPS</type>
+                <type>Complications.COMPLICATION_TYPE_HEART_RATE</type>
+                <type>Complications.COMPLICATION_TYPE_BODY_BATTERY</type>
+                <type>Complications.COMPLICATION_TYPE_FLOORS_CLIMBED</type>
+                <type>Complications.COMPLICATION_TYPE_CALORIES</type>
+                <type>Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
+                <type>Complications.COMPLICATION_TYPE_STRESS</type>
+                <type>Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE</type>
+            </complication>
+            <complication id="3">
+                <type>Complications.COMPLICATION_TYPE_BATTERY</type>
+                <type>Complications.COMPLICATION_TYPE_STEPS</type>
+                <type default="true">Complications.COMPLICATION_TYPE_HEART_RATE</type>
+                <type>Complications.COMPLICATION_TYPE_BODY_BATTERY</type>
+                <type>Complications.COMPLICATION_TYPE_FLOORS_CLIMBED</type>
+                <type>Complications.COMPLICATION_TYPE_CALORIES</type>
+                <type>Complications.COMPLICATION_TYPE_INTENSITY_MINUTES</type>
+                <type>Complications.COMPLICATION_TYPE_STRESS</type>
+                <type>Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE</type>
+            </complication>
+        </data>
+        <accentColors>
+            <color label="@Strings.Orange" default="true">0xFF9F43</color>
+            <color label="@Strings.White">0xFFFFFF</color>
+            <color label="@Strings.Grey">0xA9B0B4</color>
+            <color label="@Strings.Blue">0x4FC3F7</color>
+            <color label="@Strings.Green">0x5BD778</color>
+            <color label="@Strings.Red">0xFF5C7A</color>
+        </accentColors>
+    </watchface-config>
+</resources>

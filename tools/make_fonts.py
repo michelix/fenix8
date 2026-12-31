@@ -12,10 +12,34 @@ from PIL import Image, ImageDraw, ImageFont
 
 TTF = Path(sys.argv[1])
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "resources" / "fonts"
+# Display size -> resource folder and launcher icon size
+SIZES = {
+    416: ("resources", 60),  # fēnix 8 43 mm
+    390: ("resources-round-390x390", 54),  # Venu 4 41 mm
+    454: ("resources-round-454x454", 65),  # Venu 4 45 mm
+}
+SIZE = 416
 DIGITS = "0123456789"
 LETTERS = "".join(sorted(set("SoMoDiMiDoFrSaJanFebMärAprMaiJunJulAugSepOktNovDez")))
+CHOICES = [
+    ("Akku", "A", "#5bd778"), ("Schritte", "B", "#4fc3f7"), ("Puls", "C", "#ff5c7a"),
+    ("Body Batt.", "E", "#ffd54a"), ("Etagen", "D", "#b79cff"), ("Kalorien", "F", "#ff8a4c"),
+    ("Intensität", "H", "#f48fd0"), ("Stress", "G", "#4dd0c0"), ("Temp.", "I", "#dde3e6"),
+]
+HINT = "Zum Wählen halten"
+MENU_LETTERS = "".join(sorted(set(HINT + "".join(c[0] for c in CHOICES))))
 FONTS = {}
+
+
+def px(value):
+    """Like px() in RundView.mc: scales a position made for 416 x 416."""
+    return int(value * SIZE / 416 + 0.5)
+
+
+def out(kind):
+    folder = ROOT / SIZES[SIZE][0] / kind
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def write_font(name, glyphs, line_height):
@@ -39,12 +63,13 @@ def write_font(name, glyphs, line_height):
         px, py = places[ch]
         page.paste(img, (px, py))
         lines.append(f"char id={ord(ch)} x={px} y={py} width={img.width} height={img.height} xoffset={xo} yoffset={yo} xadvance={adv} page=0 chnl=15")
-    page.save(OUT / f"{name}.png")
-    (OUT / f"{name}.fnt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    page.save(out("fonts") / f"{name}.png")
+    (out("fonts") / f"{name}.fnt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     FONTS[name] = (glyphs, line_height)
 
 
 def text_font(name, weight, size, chars):
+    size = px(size)
     font = ImageFont.truetype(str(TTF / f"nunito-{weight}.ttf"), size)
     top, bottom = font.getbbox("0", anchor="ls")[1::2]
     pad = math.ceil(size * 0.25)  # room for descenders; keeps digits centred in the line
@@ -59,11 +84,12 @@ def text_font(name, weight, size, chars):
 
 def icon_font():
     s, box = 8, 26  # drawn at 8x, then scaled down
+    small = px(box)
 
     def draw(fn):
         img = Image.new("L", (box * s, box * s))
         fn(ImageDraw.Draw(img), lambda *v: [(p + box / 2) * s for p in v])
-        return img.resize((box, box), Image.LANCZOS)
+        return img.resize((small, small), Image.LANCZOS)
 
     def battery(d, p):
         d.rounded_rectangle(p(-11, -6.5, 8, 6.5), 3.5 * s, outline=255, width=round(2.3 * s))
@@ -88,12 +114,30 @@ def icon_font():
         d.ellipse(p(-4, -11.5, 4, -3.5), fill=255)
         d.pieslice(p(-9, -2, 9, 20), 180, 360, fill=255)
 
-    glyphs = {c: (draw(f), 0, 0, box) for c, f in zip("ABCDE", (battery, steps, heart, floors, body))}
-    write_font("icon", glyphs, box)
+    def flame(d, p):
+        d.polygon(p(1, -12, 6, -5, 8, 1, 7, 6, 3, 10, -3, 10, -7, 6, -8, 1, -6, -4, -3, -1, -1, -6), fill=255)
+
+    def wave(d, p):
+        pts = []
+        for i in range(61):
+            pts += p(-11 + 22 * i / 60, 6 * math.sin(i / 60 * math.tau * 1.5))
+        d.line(pts, fill=255, width=round(2.6 * s), joint="curve")
+
+    def bolt(d, p):
+        d.polygon(p(3, -12, -7, 2, -1, 2, -3, 12, 7, -3, 1, -3), fill=255)
+
+    def thermometer(d, p):
+        d.rounded_rectangle(p(-3, -12, 3, 6), 3 * s, fill=255)
+        d.ellipse(p(-6, 0, 6, 12), fill=255)
+
+    icons = (battery, steps, heart, floors, body, flame, wave, bolt, thermometer)
+    glyphs = {c: (draw(f), 0, 0, small) for c, f in zip("ABCDEFGHI", icons)}
+    write_font("icon", glyphs, small)
 
 
 def text(img, x, y, name, color, value):
     glyphs, height = FONTS[name]
+    x, y = px(x), px(y)
     x -= sum(glyphs[c][3] for c in value) // 2
     y -= height // 2
     for c in value:
@@ -103,42 +147,51 @@ def text(img, x, y, name, color, value):
 
 
 def arc(img, x, y, part, color, s=8):
-    size, c = 100, 50
+    x, y = px(x), px(y)
+    size, c = 120, 60
     mask = Image.new("L", (size * s, size * s))
     d = ImageDraw.Draw(mask)
-    r, w = 39, 8
+    r, w = px(39), px(8)
     d.arc([(c - r - w / 2) * s, (c - r - w / 2) * s, (c + r + w / 2) * s, (c + r + w / 2) * s], 135, 135 + 270 * part, fill=255, width=w * s)
     for a in (135, 135 + 270 * part):
         cx, cy = c + r * math.cos(math.radians(a)), c + r * math.sin(math.radians(a))
-        d.ellipse([(cx - 4) * s, (cy - 4) * s, (cx + 4) * s, (cy + 4) * s], fill=255)
+        d.ellipse([(cx - w / 2) * s, (cy - w / 2) * s, (cx + w / 2) * s, (cy + w / 2) * s], fill=255)
     mask = mask.resize((size, size), Image.LANCZOS)
     img.paste(Image.new("RGB", (size, size), color), (x - c, y - c), mask)
 
 
 def sleep_frame(minute):
-    img = Image.new("RGB", (416, 416))
+    img = Image.new("RGB", (SIZE, SIZE))
     step = minute * 2 % 7 - 3
     text(img, 208 + step * 9, 208 + step * 20, "sleep", "#aaaaaa", f"{minute // 60 % 24}:{minute % 60:02d}")
     return img
 
 
 def previews():
-    """Same numbers as RundView.mc, so this shows the real fonts and layout."""
+    """Same numbers as RundView.mc and Gauge.mc, so this shows the real fonts and layout."""
     heart = ("61", 0.14, "#ff5c7a", "#471a22", "C")
     body = ("74", 0.74, "#ffd54a", "#473c15", "E")
-    (ROOT / "docs").mkdir(exist_ok=True)
+    if SIZE != 416:
+        day_frame(heart).save(ROOT / "docs" / f"preview-{SIZE}.png")
+        return
     day_frame(heart).save(ROOT / "docs" / "preview.png")
     day_frame(body).save(ROOT / "docs" / "preview-body-battery.png")
+    day_frame(
+        ("12°", 1, "#dde3e6", "#3e4041", "I"),
+        ("28", 0.28, "#4dd0c0", "#163a36", "G"),
+        ("1840", 1, "#ff8a4c", "#472715", "F"),
+    ).save(ROOT / "docs" / "preview-other-values.png")
+    menu_frame(2).save(ROOT / "docs" / "preview-menu.png")
     sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
 
 
-def day_frame(right):
-    img = Image.new("RGB", (416, 416))
+def day_frame(right, left=("82", 0.82, "#5bd778", "#193c22", "A"), middle=("6,4k", 0.64, "#4fc3f7", "#163745", "B")):
+    img = Image.new("RGB", (SIZE, SIZE))
     text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
     text(img, 208, 159, "time", "#ffffff", "10:08")
     for x, y, v, p, c, t, i in (
-        (96, 275, "82", 0.82, "#5bd778", "#193c22", "A"),
-        (208, 312, "6,4k", 0.64, "#4fc3f7", "#163745", "B"),
+        (96, 275, *left),
+        (208, 312, *middle),
         (320, 275, *right),
     ):
         arc(img, x, y, 1, t)
@@ -148,15 +201,32 @@ def day_frame(right):
     return img
 
 
+def menu_frame(chosen):
+    """Same numbers as ChoiceMenu.mc."""
+    img = Image.new("RGB", (SIZE, SIZE))
+    text(img, 208, 32, "label", "#a9b0b4", HINT)
+    s = 8
+    for i, (label, icon, color) in enumerate(CHOICES):
+        x, y = 100 + i % 3 * 108, 90 + i // 3 * 98
+        r = px(28)
+        mask = Image.new("L", (2 * r * s, 2 * r * s))
+        ImageDraw.Draw(mask).ellipse([0, 0, 2 * r * s - 1, 2 * r * s - 1], fill=255)
+        mask = mask.resize((2 * r, 2 * r), Image.LANCZOS)
+        img.paste(Image.new("RGB", mask.size, color if i == chosen else "#26292b"), (px(x) - r, px(y) - r), mask)
+        text(img, x, y, "icon", "#000000" if i == chosen else color, icon)
+        text(img, x, y + 41, "label", "#ffffff", label)
+    return img
+
+
 def check_burn_in():
     """Garmin's limits: at most 10 % of pixels lit, none for more than 3 minutes."""
-    run, worst, lit = np.zeros((416, 416), int), 0, 0
+    run, worst, lit = np.zeros((SIZE, SIZE), int), 0, 0
     for minute in range(24 * 60):
         on = np.array(sleep_frame(minute).convert("L")) > 0
         lit = max(lit, on.mean())
         run = (run + 1) * on
         worst = max(worst, run.max())
-    print(f"always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
+    print(f"{SIZE} x {SIZE}, always-on: at most {lit:.1%} of pixels lit, longest run {worst} min")
     assert lit < 0.10 and worst <= 3
 
 
@@ -166,14 +236,17 @@ def launcher():
     d = ImageDraw.Draw(img)
     for i, c in enumerate(("#5bd778", "#4fc3f7", "#ff5c7a")):
         d.arc([6 * s, 6 * s, 54 * s, 54 * s], -80 + i * 120, 20 + i * 120, fill=c, width=7 * s)
-    img.resize((60, 60), Image.LANCZOS).save(ROOT / "resources" / "drawables" / "launcher_icon.png")
+    side = SIZES[SIZE][1]
+    img.resize((side, side), Image.LANCZOS).save(out("drawables") / "launcher_icon.png")
 
 
-text_font("time", 600, 137, DIGITS + ":")
-text_font("sleep", 300, 110, DIGITS + ":")
-text_font("date", 700, 28, DIGITS + ". " + LETTERS)
-text_font("value", 700, 27, DIGITS + ",k-")
-icon_font()
-launcher()
-previews()
-check_burn_in()
+for SIZE in SIZES:
+    text_font("time", 600, 137, DIGITS + ":")
+    text_font("sleep", 300, 110, DIGITS + ":")
+    text_font("date", 700, 28, DIGITS + ". " + LETTERS)
+    text_font("label", 600, 20, MENU_LETTERS)
+    text_font("value", 700, 27, DIGITS + ",k-°")
+    icon_font()
+    launcher()
+    previews()
+    check_burn_in()

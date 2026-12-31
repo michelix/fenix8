@@ -1,0 +1,2 @@
+# Same app with its own app id, for uploading it in a second Garmin account.
+project.manifest = manifest-second-account.xml

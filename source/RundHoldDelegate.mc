@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Touch and hold on the running watch face.
+// Touch and hold on the running watch face opens the matching part of the watch.
 class RundHoldDelegate extends WatchUi.WatchFaceDelegate {
     private var _view as RundView;
 

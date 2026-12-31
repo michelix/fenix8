@@ -1,6 +1,12 @@
 <resources>
     <!-- Options for Garmin's watch face editor on the watch. -->
     <watchface-config>
+        <!-- Typeface, ids as in RundView.mc -->
+        <styles>
+            <style id="1" label="@Strings.StyleRound" default="true"/>
+            <style id="2" label="@Strings.StyleNarrow"/>
+            <style id="3" label="@Strings.StyleSerif"/>
+        </styles>
         <data>
             <complication id="1">
                 <type default="true">Complications.COMPLICATION_TYPE_BATTERY</type>
@@ -36,13 +42,31 @@
                 <type>Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE</type>
             </complication>
         </data>
+        <!-- Date -->
         <accentColors>
             <color label="@Strings.Orange" default="true">0xFF9F43</color>
             <color label="@Strings.White">0xFFFFFF</color>
             <color label="@Strings.Grey">0xA9B0B4</color>
-            <color label="@Strings.Blue">0x4FC3F7</color>
-            <color label="@Strings.Green">0x5BD778</color>
+            <color label="@Strings.Yellow">0xFFD54A</color>
             <color label="@Strings.Red">0xFF5C7A</color>
+            <color label="@Strings.Pink">0xF48FD0</color>
+            <color label="@Strings.Violet">0xB79CFF</color>
+            <color label="@Strings.Blue">0x4FC3F7</color>
+            <color label="@Strings.Turquoise">0x4DD0C0</color>
+            <color label="@Strings.Green">0x5BD778</color>
         </accentColors>
+        <!-- Time and values -->
+        <dataColors>
+            <color label="@Strings.Orange">0xFF9F43</color>
+            <color label="@Strings.White" default="true">0xFFFFFF</color>
+            <color label="@Strings.Grey">0xA9B0B4</color>
+            <color label="@Strings.Yellow">0xFFD54A</color>
+            <color label="@Strings.Red">0xFF5C7A</color>
+            <color label="@Strings.Pink">0xF48FD0</color>
+            <color label="@Strings.Violet">0xB79CFF</color>
+            <color label="@Strings.Blue">0x4FC3F7</color>
+            <color label="@Strings.Turquoise">0x4DD0C0</color>
+            <color label="@Strings.Green">0x5BD778</color>
+        </dataColors>
     </watchface-config>
 </resources>

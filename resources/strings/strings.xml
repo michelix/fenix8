@@ -6,4 +6,11 @@
     <string id="Blue">Blau</string>
     <string id="Green">Grün</string>
     <string id="Red">Rot</string>
+    <string id="Yellow">Gelb</string>
+    <string id="Pink">Rosa</string>
+    <string id="Violet">Violett</string>
+    <string id="Turquoise">Türkis</string>
+    <string id="StyleRound">Rund</string>
+    <string id="StyleNarrow">Schmal</string>
+    <string id="StyleSerif">Serif</string>
 </strings>

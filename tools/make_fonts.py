@@ -84,7 +84,11 @@ def icon_font():
     def floors(d, p):
         d.polygon(p(-10, 9, -10, 4, -4, 4, -4, -1, 2, -1, 2, -6, 10, -6, 10, 9), fill=255)
 
-    glyphs = {c: (draw(f), 0, 0, box) for c, f in zip("ABCD", (battery, steps, heart, floors))}
+    def body(d, p):
+        d.ellipse(p(-4, -11.5, 4, -3.5), fill=255)
+        d.pieslice(p(-9, -2, 9, 20), 180, 360, fill=255)
+
+    glyphs = {c: (draw(f), 0, 0, box) for c, f in zip("ABCDE", (battery, steps, heart, floors, body))}
     write_font("icon", glyphs, box)
 
 
@@ -120,21 +124,28 @@ def sleep_frame(minute):
 
 def previews():
     """Same numbers as RundView.mc, so this shows the real fonts and layout."""
+    heart = ("61", 0.14, "#ff5c7a", "#471a22", "C")
+    body = ("74", 0.74, "#ffd54a", "#473c15", "E")
+    (ROOT / "docs").mkdir(exist_ok=True)
+    day_frame(heart).save(ROOT / "docs" / "preview.png")
+    day_frame(body).save(ROOT / "docs" / "preview-body-battery.png")
+    sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
+
+
+def day_frame(right):
     img = Image.new("RGB", (416, 416))
     text(img, 208, 78, "date", "#ff9f43", "Do 31. Dez")
     text(img, 208, 159, "time", "#ffffff", "10:08")
     for x, y, v, p, c, t, i in (
         (96, 275, "82", 0.82, "#5bd778", "#193c22", "A"),
         (208, 312, "6,4k", 0.64, "#4fc3f7", "#163745", "B"),
-        (320, 275, "61", 0.14, "#ff5c7a", "#471a22", "C"),
+        (320, 275, *right),
     ):
         arc(img, x, y, 1, t)
         arc(img, x, y, p, c)
         text(img, x, y, "value", "#ffffff", v)
         text(img, x, y + 34, "icon", c, i)
-    (ROOT / "docs").mkdir(exist_ok=True)
-    img.save(ROOT / "docs" / "preview.png")
-    sleep_frame(608).save(ROOT / "docs" / "preview-always-on.png")
+    return img
 
 
 def check_burn_in():

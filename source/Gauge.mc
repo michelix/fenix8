@@ -18,6 +18,7 @@ class Gauge extends WatchUi.Drawable {
     private var _fontValue as FontType;
     private var _fontIcon as FontType;
     private var _type as Complications.Type;
+    private var _textColor as Number = 0xFFFFFF;
 
     // centerX and centerY are pixels on the real display.
     function initialize(centerX as Number, centerY as Number, scale as Float, type as Complications.Type, fontValue as FontType, fontIcon as FontType) {
@@ -40,6 +41,14 @@ class Gauge extends WatchUi.Drawable {
 
     function setType(type as Complications.Type) as Void {
         _type = type;
+    }
+
+    function setFont(font as FontType) as Void {
+        _fontValue = font;
+    }
+
+    function setTextColor(color as Number) as Void {
+        _textColor = color;
     }
 
     function getBounds() as Graphics.BoundingBox {
@@ -155,7 +164,7 @@ class Gauge extends WatchUi.Drawable {
             drawArc(dc, x, y, part > 1.0 ? 1.0 : part, color);
         }
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(_textColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, _fontValue, value, center);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y + px(ICON_Y), _fontIcon, icon, center);

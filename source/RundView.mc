@@ -4,6 +4,7 @@ import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
@@ -15,7 +16,8 @@ class RundView extends WatchUi.WatchFace {
         SLOT_BATTERY,
         SLOT_STEPS,
         SLOT_HEART,
-        SLOT_FLOORS
+        SLOT_FLOORS,
+        SLOT_BODY
     }
 
     private const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] as Array<String>;
@@ -26,6 +28,10 @@ class RundView extends WatchUi.WatchFace {
     private const TIME_Y = 159;
     private const SLOT_X = [96, 208, 320] as Array<Number>;
     private const SLOT_Y = [275, 312, 275] as Array<Number>;
+    private const SLOT_KEYS = ["LeftSlot", "MiddleSlot", "RightSlot"] as Array<String>;
+    // Order in which touch and hold steps through the values.
+    private const CYCLE = [SLOT_BATTERY, SLOT_STEPS, SLOT_HEART, SLOT_BODY, SLOT_FLOORS] as Array<Number>;
+    private const TOUCH_RADIUS = 60;
     private const RADIUS = 39;
     private const PEN = 8;
 
@@ -61,6 +67,24 @@ class RundView extends WatchUi.WatchFace {
             readNumber("MiddleSlot", SLOT_STEPS),
             readNumber("RightSlot", SLOT_HEART)
         ] as Array<Number>;
+    }
+
+    // Touch and hold on a gauge: show the next value there and remember it.
+    // Returns false if no gauge was hit.
+    function changeSlotAt(x as Number, y as Number) as Boolean {
+        for (var i = 0; i < 3; i++) {
+            var dx = x - SLOT_X[i];
+            var dy = y - SLOT_Y[i];
+            if (dx * dx + dy * dy <= TOUCH_RADIUS * TOUCH_RADIUS) {
+                // indexOf gives -1 for an empty slot, which leads to the first value.
+                var next = CYCLE[(CYCLE.indexOf(_slots[i]) + 1) % CYCLE.size()];
+                _slots[i] = next;
+                Application.Properties.setValue(SLOT_KEYS[i], next);
+                WatchUi.requestUpdate();
+                return true;
+            }
+        }
+        return false;
     }
 
     private function readNumber(key as String, fallback as Number) as Number {
@@ -139,6 +163,9 @@ class RundView extends WatchUi.WatchFace {
             var info = ActivityMonitor.getInfo();
             var floors = info.floorsClimbed;
             drawGauge(dc, x, y, floors == null ? "--" : floors.toString(), share(floors, info.floorsClimbedGoal), 0xB79CFF, 0x332C47, "D");
+        } else if (slot == SLOT_BODY) {
+            var body = bodyBattery();
+            drawGauge(dc, x, y, body == null ? "--" : body.toString(), share(body, 100), 0xFFD54A, 0x473C15, "E");
         }
     }
 
@@ -158,6 +185,12 @@ class RundView extends WatchUi.WatchFace {
             return (steps / 1000) + "," + (steps % 1000 / 100) + "k";
         }
         return (steps / 1000) + "k";
+    }
+
+    private function bodyBattery() as Number? {
+        var sample = SensorHistory.getBodyBatteryHistory({:period => 1}).next();
+        var value = sample == null ? null : sample.data;
+        return value == null ? null : value.toNumber();
     }
 
     private function heartRate() as Number? {

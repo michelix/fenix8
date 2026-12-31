@@ -1,6 +1,7 @@
 # Rund
 
-Schlichtes Zifferblatt für die Garmin fēnix 8 43 mm (AMOLED, 416 × 416).
+Schlichtes Zifferblatt für die Garmin fēnix 8 43 mm (416 × 416) sowie die Venu 4
+mit 41 mm (390 × 390) und 45 mm (454 × 454).
 
 ![Vorschau](docs/preview.png) ![Always-on](docs/preview-always-on.png)
 
@@ -14,11 +15,19 @@ bleibt gespeichert.
 
 ## Bauen
 
-Benötigt das Connect IQ SDK (gebaut mit 9.3.1), die Gerätedatei `fenix843mm` aus
-dem SDK Manager und einen eigenen Entwicklerschlüssel.
+Benötigt das Connect IQ SDK (gebaut mit 9.3.1), die Gerätedateien `fenix843mm`,
+`venu441mm` und `venu445mm` aus dem SDK Manager und einen eigenen Entwicklerschlüssel.
 
     monkeyc -d fenix843mm -f monkey.jungle -o bin/rund.prg -y <schlüssel>.der -w -l 3
     monkeyc -e -r -f monkey.jungle -o bin/rund.iq -y <schlüssel>.der
+
+Eine Beta-App sieht nur das Konto, das sie hochgeladen hat. Für ein zweites
+Garmin-Konto gibt es deshalb dieselbe App mit eigener App-ID:
+
+    monkeyc -e -r -f second-account.jungle -o bin/rund-zweites-konto.iq -y <schlüssel>.der
+
+Änderungen an `manifest.xml` (außer der ID) gehören auch in
+`manifest-second-account.xml`.
 
 Den Schlüssel gut aufbewahren und nie einchecken: Updates müssen mit demselben
 Schlüssel signiert sein.

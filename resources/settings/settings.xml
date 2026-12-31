@@ -16,6 +16,7 @@
             <listEntry value="2">@Strings.Steps</listEntry>
             <listEntry value="3">@Strings.Heart</listEntry>
             <listEntry value="4">@Strings.Floors</listEntry>
+            <listEntry value="5">@Strings.Body</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.MiddleSlot" title="@Strings.MiddleSlot">
@@ -25,6 +26,7 @@
             <listEntry value="2">@Strings.Steps</listEntry>
             <listEntry value="3">@Strings.Heart</listEntry>
             <listEntry value="4">@Strings.Floors</listEntry>
+            <listEntry value="5">@Strings.Body</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.RightSlot" title="@Strings.RightSlot">
@@ -34,6 +36,7 @@
             <listEntry value="2">@Strings.Steps</listEntry>
             <listEntry value="3">@Strings.Heart</listEntry>
             <listEntry value="4">@Strings.Floors</listEntry>
+            <listEntry value="5">@Strings.Body</listEntry>
         </settingConfig>
     </setting>
 </settings>
